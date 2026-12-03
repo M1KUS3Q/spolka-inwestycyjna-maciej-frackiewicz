@@ -56,7 +56,7 @@ docker compose exec -T db psql -U catering -d catering \
 or recreate the volume with `docker compose down -v && docker compose up -d`,
 which drops all data, so run the seeder afterwards.
 
-Re-seeding does not remove functions — it only truncates data.
+Re-seeding does not remove functions - it only truncates data.
 
 Inside the container the mounted files are renamed to `<index>-function.sql`,
 so an already mounted function can be reloaded from an interactive session:

@@ -256,5 +256,5 @@ erDiagram
 
 * `DailyPlan` to konkretny plan dnia z atrybutem `date` (dni wybrane przez danego domownika). Fizyczne doręczenie (`Delivery`) może realizować wiele planów z różnych dni i różnych domowników.
 
-* „Dokładnie jeden posiłek na porę dnia" wymusza unikalność pary (DailyPlan, Mealtime) w `PlanItem` — niewyrażalne w diagramie ERD.
+* „Dokładnie jeden posiłek na porę dnia" wymusza unikalność pary (DailyPlan, Mealtime) w `PlanItem` - niewyrażalne w diagramie ERD.
 

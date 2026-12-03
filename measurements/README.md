@@ -16,17 +16,17 @@
 
 Dwie fazy, każda po `VACUUM (ANALYZE)`:
 
-* **before** — usunięte sześć jawnych indeksów wydajnościowych z `pg/createdb.sql`:
+* **before** - usunięte sześć jawnych indeksów wydajnościowych z `pg/createdb.sql`:
   `idx_mealallergen_allergen_id`, `idx_complaint_order`, `idx_delivery_status_order`,
   `idx_delivery_order_status`, `idx_complaint_subject_trgm`, `idx_complaint_desc_trgm`.
-* **after** — te same indeksy utworzone ponownie.
+* **after** - te same indeksy utworzone ponownie.
 
 Dla każdego z 20 zapytań i 5 funkcji wykonano jedno przebudzenie (bez `EXPLAIN`), a następnie
 `EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)`. Zapisano drugi plan. Plany:
 `queries/{before,after}/`, `functions/{before,after}/`. Dla funkcji dodatkowo zebrano logi
 `auto_explain` z `log_nested_statements = on` w `functions/nested/`.
 
-Funkcje są zadeklarowane jako `LANGUAGE sql`, więc PostgreSQL je inline'uje — wbrew uwadze
+Funkcje są zadeklarowane jako `LANGUAGE sql`, więc PostgreSQL je inline'uje - wbrew uwadze
 w `pg/README.md`, zwykły `EXPLAIN` na wywołaniu funkcji **pokazuje plan wewnętrzny**, a nie
 tylko `Function Scan`. To również jest obserwacja o rozjeździe dokumentacji z rzeczywistością.
 
@@ -65,17 +65,17 @@ szum pomiarowy, a nie efekt indeksu.
 
 ## Interpretacja planów
 
-### q1 — `idx_delivery_order_status` działa
+### q1 - `idx_delivery_order_status` działa
 
 Before: `Seq Scan on "Delivery"` (113 625 wierszy) z hash joinem do `Order`.
 After: `Parallel Index Only Scan using idx_delivery_order_status on "Delivery"`.
 Execution Time spada z 62,7 do 38,3 ms (−38,9%). Indeks `(order_id, status)` pokrywa
 potrzebne kolumny, więc PostgreSQL może wykonać `Index Only Scan`.
 
-### f4 — `idx_complaint_order` działa, ale `idx_delivery_status_order` zależy od parametru
+### f4 - `idx_complaint_order` działa, ale `idx_delivery_status_order` zależy od parametru
 
 Dla `p_delivery_status = 'DELIVERED'` (91% dostaw) planner **nie używa**
-`idx_delivery_status_order` — `Seq Scan on "Delivery"` jest tańszy. Używa natomiast
+`idx_delivery_status_order` - `Seq Scan on "Delivery"` jest tańszy. Używa natomiast
 `idx_complaint_order` w podplanach `EXISTS`, co daje 51,5 → 28,8 ms (−44,0%).
 
 Dla `p_delivery_status = 'FAILED'` (3 198 z 113 625 dostaw) plan używa
@@ -87,20 +87,20 @@ Wniosek: ten sam indeks jest użyteczny albo nie, zależnie od selektywności pa
 To argument za tym, żeby dobierać indeksy do **rozkładu parametrów**, a nie tylko do
 samego kształtu zapytania.
 
-### q13 — indeks dodany dla f1 pomaga też raportowi
+### q13 - indeks dodany dla f1 pomaga też raportowi
 
 `idx_mealallergen_allergen_id` nie był projektowany pod q13, ale q13 korzysta z niego
 przy agregacji `MealAllergen`; execution time 279,8 → 207,2 ms (−26,0%). To przykład
 efektu ubocznego, którego nie przewidywano w `notes/proponowane_indeksy.sql`.
 
-### f1 — indeks pomaga podplanowi, ale nie całemu zapytaniu
+### f1 - indeks pomaga podplanowi, ale nie całemu zapytaniu
 
 Po indeksie anty-złączenie (`NOT EXISTS`) używa
 `Index Only Scan using idx_mealallergen_allergen_id` i jego część spada z ~14,7 ms do
 ~0,64 ms. Całe zapytanie nadal trwa ~700 ms, bo dominuje `GroupAggregate` i
 `array_agg` po 100 000 posiłków. Indeks nie zmienia czasu end-to-end.
 
-### f5 — indeksy trigramowe nie są używane przy 1 200 reklamacjach
+### f5 - indeksy trigramowe nie są używane przy 1 200 reklamacjach
 
 Zarówno przed, jak i po utworzeniu `idx_complaint_subject_trgm` i
 `idx_complaint_desc_trgm` planner wybiera `Seq Scan on "Complaint"` (1 200 wierszy).
@@ -122,7 +122,7 @@ jawnych indeksów było projektowanych pod konkretne funkcje, a nie pod wszystki
    wynik jest mylący (f4 `DELIVERED` vs `FAILED`).
 3. f5 jest bezpośrednim dowodem na notatkę o potrzebie danych o rzeczywistym użyciu
    i skali: indeks został dodany „na przyszłość”, ale przy 1 200 wierszach nie jest używany.
-4. q13 pokazuje, że indeks dodany pod jedną funkcję może poprawić niezwiązany raport —
+4. q13 pokazuje, że indeks dodany pod jedną funkcję może poprawić niezwiązany raport -
    warto mierzyć cały zestaw, a nie tylko zapytanie docelowe.
 5. Uwaga w `pg/README.md` o `Function Scan` nie dotyczy tych funkcji `LANGUAGE sql`
    (są inline'owane); dokumentacja wymaga aktualizacji.
