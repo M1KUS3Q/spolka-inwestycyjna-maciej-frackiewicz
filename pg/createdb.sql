@@ -260,10 +260,6 @@ CREATE TABLE "MealAllergen" (
         ON DELETE RESTRICT
 );
 
--- The PK above indexes meal_id first, so "which meals contain allergen X"
--- (the NOT EXISTS lookup in find_meals_without_allergens) cannot use it.
-CREATE INDEX idx_mealallergen_allergen_id ON "MealAllergen" (allergen_id, meal_id);
-
 --orders, day plans etc....
 
 CREATE TABLE "Order" (
@@ -441,6 +437,9 @@ CREATE TABLE "Complaint" (
         ON DELETE SET NULL
 );
 
+-- index for f1
+CREATE INDEX idx_mealallergen_allergen_id ON "MealAllergen" (allergen_id, meal_id);
+
 -- indexes for f4
 CREATE INDEX IF NOT EXISTS idx_complaint_order ON "Complaint" (order_id);
 CREATE INDEX IF NOT EXISTS idx_delivery_status_order ON "Delivery" (status, order_id);
@@ -450,9 +449,7 @@ CREATE INDEX IF NOT EXISTS idx_delivery_order_status ON "Delivery" (order_id, st
 
 -- indexes for f5
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
-
 CREATE INDEX IF NOT EXISTS idx_complaint_subject_trgm
     ON "Complaint" USING gin (lower(subject) gin_trgm_ops);
-
 CREATE INDEX IF NOT EXISTS idx_complaint_desc_trgm
     ON "Complaint" USING gin (lower(description) gin_trgm_ops);
