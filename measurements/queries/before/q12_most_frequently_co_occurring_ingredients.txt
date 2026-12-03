@@ -1,0 +1,86 @@
+-- phase: before
+-- file: q12_most_frequently_co_occurring_ingredients.pgsql
+-- wall_ms: 500.400
+-- settings: jit=off, parallel default
+
+Limit  (cost=99100.89..99100.94 rows=20 width=94) (actual time=498.326..498.333 rows=20.00 loops=1)
+  Buffers: shared hit=6268, temp read=2205 written=2211
+  CTE ingredient_counts
+    ->  GroupAggregate  (cost=32248.48..34292.03 rows=58 width=12) (actual time=115.515..156.336 rows=58.00 loops=1)
+          Group Key: "MealIngredient_1".ingredient_id
+          Buffers: shared hit=1206, temp read=603 written=606
+          ->  Sort  (cost=32248.48..32929.47 rows=272396 width=8) (actual time=114.811..135.345 rows=272396.00 loops=1)
+                Sort Key: "MealIngredient_1".ingredient_id, "MealIngredient_1".meal_id
+                Sort Method: external merge  Disk: 4824kB
+                Buffers: shared hit=1206, temp read=603 written=606
+                ->  Seq Scan on "MealIngredient" "MealIngredient_1"  (cost=0.00..3929.96 rows=272396 width=8) (actual time=0.006..16.168 rows=272396.00 loops=1)
+                      Buffers: shared hit=1206
+  ->  Sort  (cost=64808.86..64809.57 rows=283 width=94) (actual time=498.325..498.330 rows=20.00 loops=1)
+        Sort Key: (count(DISTINCT a.meal_id)) DESC, (round((((count(DISTINCT a.meal_id)))::numeric / (((ca.meals_with_ingredient + cb.meals_with_ingredient) - (count(DISTINCT a.meal_id))))::numeric), 4)) DESC
+        Sort Method: top-N heapsort  Memory: 27kB
+        Buffers: shared hit=6268, temp read=2205 written=2211
+        ->  Merge Join  (cost=61739.36..64801.33 rows=283 width=94) (actual time=408.472..498.083 rows=950.00 loops=1)
+              Merge Cond: (ca.ingredient_id = ia.id)
+              Buffers: shared hit=6268, temp read=2205 written=2211
+              ->  CTE Scan on ingredient_counts ca  (cost=0.00..1.16 rows=58 width=12) (actual time=115.518..115.531 rows=41.00 loops=1)
+                    Storage: Memory  Maximum Storage: 19kB
+                    Buffers: shared hit=1206, temp read=415 written=606
+              ->  Materialize  (cost=61739.36..64788.71 rows=283 width=54) (actual time=292.944..381.721 rows=950.00 loops=1)
+                    Storage: Memory  Maximum Storage: 20kB
+                    Buffers: shared hit=5062, temp read=1790 written=1605
+                    ->  Nested Loop  (cost=61739.36..64788.00 rows=283 width=54) (actual time=292.938..381.399 rows=950.00 loops=1)
+                          Join Filter: (ib.id = cb.ingredient_id)
+                          Rows Removed by Join Filter: 54150
+                          Buffers: shared hit=5062, temp read=1790 written=1605
+                          ->  Nested Loop  (cost=53972.01..56772.40 rows=283 width=46) (actual time=260.172..308.234 rows=950.00 loops=1)
+                                Buffers: shared hit=4314, temp read=1602 written=1605
+                                ->  Merge Join  (cost=53971.87..56615.29 rows=976 width=31) (actual time=260.166..307.123 rows=950.00 loops=1)
+                                      Merge Cond: (a.ingredient_id = ia.id)
+                                      Buffers: shared hit=2414, temp read=1602 written=1605
+                                      ->  GroupAggregate  (cost=53971.73..56550.33 rows=3364 width=16) (actual time=260.152..306.885 rows=950.00 loops=1)
+                                            Group Key: a.ingredient_id, b.ingredient_id
+                                            Buffers: shared hit=2412, temp read=1602 written=1605
+                                            ->  Sort  (cost=53971.73..54607.97 rows=254496 width=12) (actual time=260.091..285.794 rows=247317.00 loops=1)
+                                                  Sort Key: a.ingredient_id, b.ingredient_id, a.meal_id
+                                                  Sort Method: external merge  Disk: 5344kB
+                                                  Buffers: shared hit=2412, temp read=1602 written=1605
+                                                  ->  Hash Join  (cost=8399.91..26770.94 rows=254496 width=12) (actual time=45.340..154.336 rows=247317.00 loops=1)
+                                                        Hash Cond: (a.meal_id = b.meal_id)
+                                                        Join Filter: (a.ingredient_id < b.ingredient_id)
+                                                        Rows Removed by Join Filter: 519713
+                                                        Buffers: shared hit=2412, temp read=934 written=934
+                                                        ->  Seq Scan on "MealIngredient" a  (cost=0.00..3929.96 rows=272396 width=8) (actual time=0.015..15.832 rows=272396.00 loops=1)
+                                                              Buffers: shared hit=1206
+                                                        ->  Hash  (cost=3929.96..3929.96 rows=272396 width=8) (actual time=45.161..45.162 rows=272396.00 loops=1)
+                                                              Buckets: 262144  Batches: 2  Memory Usage: 7360kB
+                                                              Buffers: shared hit=1206, temp written=466
+                                                              ->  Seq Scan on "MealIngredient" b  (cost=0.00..3929.96 rows=272396 width=8) (actual time=0.005..16.171 rows=272396.00 loops=1)
+                                                                    Buffers: shared hit=1206
+                                      ->  Index Scan using "Ingredient_pkey" on "Ingredient" ia  (cost=0.14..13.01 rows=58 width=15) (actual time=0.009..0.021 rows=40.00 loops=1)
+                                            Index Searches: 1
+                                            Buffers: shared hit=2
+                                ->  Index Scan using "Ingredient_pkey" on "Ingredient" ib  (cost=0.14..0.16 rows=1 width=15) (actual time=0.001..0.001 rows=1.00 loops=950)
+                                      Index Cond: (id = b.ingredient_id)
+                                      Index Searches: 950
+                                      Buffers: shared hit=1900
+                          ->  Materialize  (cost=7767.35..7769.54 rows=58 width=20) (actual time=0.029..0.074 rows=58.00 loops=950)
+                                Storage: Memory  Maximum Storage: 19kB
+                                Buffers: shared hit=748, temp read=188
+                                ->  Nested Loop  (cost=7767.35..7769.25 rows=58 width=20) (actual time=27.582..68.483 rows=58.00 loops=1)
+                                      Buffers: shared hit=748, temp read=188
+                                      ->  CTE Scan on ingredient_counts cb  (cost=0.00..1.16 rows=58 width=12) (actual time=0.001..40.857 rows=58.00 loops=1)
+                                            Storage: Memory  Maximum Storage: 19kB
+                                            Buffers: temp read=188
+                                      ->  Materialize  (cost=7767.35..7767.37 rows=1 width=8) (actual time=0.476..0.476 rows=1.00 loops=58)
+                                            Storage: Memory  Maximum Storage: 17kB
+                                            Buffers: shared hit=748
+                                            ->  Aggregate  (cost=7767.35..7767.36 rows=1 width=8) (actual time=27.576..27.577 rows=1.00 loops=1)
+                                                  Buffers: shared hit=748
+                                                  ->  Index Only Scan using "MealIngredient_pkey" on "MealIngredient"  (cost=0.42..7086.36 rows=272396 width=4) (actual time=0.009..15.474 rows=272396.00 loops=1)
+                                                        Heap Fetches: 0
+                                                        Index Searches: 1
+                                                        Buffers: shared hit=748
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.804 ms
+Execution Time: 499.076 ms

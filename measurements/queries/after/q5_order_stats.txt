@@ -1,0 +1,37 @@
+-- phase: after
+-- file: q5_order_stats.pgsql
+-- wall_ms: 7.208
+-- settings: jit=off, parallel default
+
+Subquery Scan on stats_  (cost=715.48..719.18 rows=40 width=286) (actual time=6.553..6.612 rows=40.00 loops=1)
+  Buffers: shared hit=103
+  ->  Sort  (cost=715.48..715.58 rows=40 width=94) (actual time=6.545..6.548 rows=40.00 loops=1)
+        Sort Key: company.id
+        Sort Method: quicksort  Memory: 29kB
+        Buffers: shared hit=103
+        ->  HashAggregate  (cost=714.02..714.42 rows=40 width=94) (actual time=6.529..6.537 rows=40.00 loops=1)
+              Group Key: company.name
+              Batches: 1  Memory Usage: 32kB
+              Buffers: shared hit=103
+              ->  Hash Right Join  (cost=6.53..294.02 rows=12000 width=51) (actual time=0.038..3.703 rows=12001.00 loops=1)
+                    Hash Cond: (window_.catering_company_id = company.id)
+                    Buffers: shared hit=103
+                    ->  Hash Right Join  (cost=3.63..256.28 rows=12000 width=17) (actual time=0.022..2.085 rows=12000.00 loops=1)
+                          Hash Cond: (order_.delivery_window_id = window_.id)
+                          Buffers: shared hit=101
+                          ->  Seq Scan on "Order" order_  (cost=0.00..220.00 rows=12000 width=17) (actual time=0.003..0.461 rows=12000.00 loops=1)
+                                Buffers: shared hit=100
+                          ->  Hash  (cost=2.17..2.17 rows=117 width=8) (actual time=0.017..0.018 rows=117.00 loops=1)
+                                Buckets: 1024  Batches: 1  Memory Usage: 13kB
+                                Buffers: shared hit=1
+                                ->  Seq Scan on "DeliveryWindow" window_  (cost=0.00..2.17 rows=117 width=8) (actual time=0.002..0.008 rows=117.00 loops=1)
+                                      Buffers: shared hit=1
+                    ->  Hash  (cost=2.40..2.40 rows=40 width=38) (actual time=0.014..0.014 rows=40.00 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                          Buffers: shared hit=2
+                          ->  Seq Scan on "CateringCompany" company  (cost=0.00..2.40 rows=40 width=38) (actual time=0.005..0.009 rows=40.00 loops=1)
+                                Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=8
+Planning Time: 0.192 ms
+Execution Time: 6.650 ms

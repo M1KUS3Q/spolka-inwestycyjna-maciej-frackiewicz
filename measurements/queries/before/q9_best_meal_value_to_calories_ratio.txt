@@ -1,0 +1,67 @@
+-- phase: before
+-- file: q9_best_meal_value_to_calories_ratio.pgsql
+-- wall_ms: 297.712
+-- settings: jit=off, parallel default
+
+Sort  (cost=68013.90..68263.88 rows=99993 width=241) (actual time=294.857..296.336 rows=25.00 loops=1)
+  Sort Key: ranked.display_order, ranked.protein_rank
+  Sort Method: quicksort  Memory: 28kB
+  Buffers: shared hit=2845, temp read=1482 written=1485
+  ->  Subquery Scan on ranked  (cost=23432.07..48086.21 rows=99993 width=241) (actual time=152.727..296.316 rows=25.00 loops=1)
+        Buffers: shared hit=2845, temp read=1482 written=1485
+        ->  WindowAgg  (cost=23432.07..45586.39 rows=99993 width=317) (actual time=152.724..296.294 rows=25.00 loops=1)
+              Window: w3 AS (PARTITION BY mt.id)
+              Filter: ((rank() OVER w2) <= 5)
+              Rows Removed by Filter: 99975
+              Storage: Memory  Maximum Storage: 3217kB
+              Buffers: shared hit=2845, temp read=1482 written=1485
+              ->  WindowAgg  (cost=18706.12..40836.72 rows=99993 width=157) (actual time=125.709..215.553 rows=100000.00 loops=1)
+                    Window: w2 AS (PARTITION BY mt.id ORDER BY (((m.protein_g * 100.0) / (m.calories_kcal)::numeric)) ROWS UNBOUNDED PRECEDING)
+                    Run Condition: (rank() OVER w2 <= 5)
+                    Storage: Memory  Maximum Storage: 3071kB
+                    Buffers: shared hit=2845, temp read=1482 written=1485
+                    ->  Incremental Sort  (cost=18705.91..37586.95 rows=99993 width=149) (actual time=125.703..192.143 rows=100000.00 loops=1)
+                          Sort Key: mt.id, (((m.protein_g * 100.0) / (m.calories_kcal)::numeric)) DESC
+                          Presorted Key: mt.id
+                          Full-sort Groups: 5  Sort Method: quicksort  Average Memory: 33kB  Peak Memory: 33kB
+                          Pre-sorted Groups: 5  Sort Method: quicksort  Average Memory: 3308kB  Peak Memory: 3308kB
+                          Buffers: shared hit=2845, temp read=1482 written=1485
+                          ->  WindowAgg  (cost=14298.16..29193.63 rows=99993 width=149) (actual time=110.540..149.837 rows=100000.00 loops=1)
+                                Window: w1 AS (PARTITION BY mt.id ORDER BY (((m.salt_g * 100.0) / (m.calories_kcal)::numeric)) ROWS UNBOUNDED PRECEDING)
+                                Storage: Memory  Maximum Storage: 2995kB
+                                Buffers: shared hit=2845, temp read=1482 written=1485
+                                ->  Gather Merge  (cost=14298.02..25943.85 rows=99993 width=145) (actual time=104.312..130.976 rows=100000.00 loops=1)
+                                      Workers Planned: 2
+                                      Workers Launched: 2
+                                      Buffers: shared hit=2845, temp read=1482 written=1485
+                                      ->  Sort  (cost=13298.00..13402.16 rows=41664 width=145) (actual time=100.181..103.113 rows=33333.33 loops=3)
+                                            Sort Key: mt.id, (((m.salt_g * 100.0) / (m.calories_kcal)::numeric))
+                                            Sort Method: external merge  Disk: 4096kB
+                                            Buffers: shared hit=2845, temp read=1482 written=1485
+                                            Worker 0:  Sort Method: external merge  Disk: 3896kB
+                                            Worker 1:  Sort Method: external merge  Disk: 3864kB
+                                            ->  Hash Join  (cost=4007.94..6965.01 rows=41664 width=145) (actual time=19.354..48.482 rows=33333.33 loops=3)
+                                                  Hash Cond: (mm.mealtime_id = mt.id)
+                                                  Buffers: shared hit=2817
+                                                  ->  Parallel Hash Join  (cost=4006.82..6136.87 rows=41664 width=73) (actual time=19.329..30.325 rows=33333.33 loops=3)
+                                                        Hash Cond: (mm.meal_id = m.id)
+                                                        Buffers: shared hit=2814
+                                                        ->  Parallel Index Only Scan using "MealMealtime_pkey" on "MealMealtime" mm  (cost=0.29..2020.96 rows=41667 width=8) (actual time=0.039..2.579 rows=33333.33 loops=3)
+                                                              Heap Fetches: 0
+                                                              Index Searches: 1
+                                                              Buffers: shared hit=278
+                                                        ->  Parallel Hash  (cost=3271.29..3271.29 rows=58819 width=73) (actual time=18.939..18.940 rows=33333.33 loops=3)
+                                                              Buckets: 131072  Batches: 1  Memory Usage: 12192kB
+                                                              Buffers: shared hit=2536
+                                                              ->  Parallel Seq Scan on "Meal" m  (cost=0.00..3271.29 rows=58819 width=73) (actual time=0.009..6.989 rows=33333.33 loops=3)
+                                                                    Filter: (calories_kcal > 0)
+                                                                    Buffers: shared hit=2536
+                                                  ->  Hash  (cost=1.05..1.05 rows=5 width=18) (actual time=0.014..0.015 rows=5.00 loops=3)
+                                                        Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                        Buffers: shared hit=3
+                                                        ->  Seq Scan on "Mealtime" mt  (cost=0.00..1.05 rows=5 width=18) (actual time=0.009..0.009 rows=5.00 loops=3)
+                                                              Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.342 ms
+Execution Time: 296.805 ms

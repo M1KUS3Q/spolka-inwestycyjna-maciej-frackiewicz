@@ -1,0 +1,85 @@
+                                                                                         QUERY PLAN                                                                                          
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=118196.62..118204.12 rows=3000 width=220) (actual time=54.668..54.690 rows=324.00 loops=1)
+   Sort Key: o.created_at DESC, o.id DESC
+   Sort Method: quicksort  Memory: 79kB
+   Buffers: shared hit=1396 read=14
+   ->  Nested Loop  (cost=209.55..118023.36 rows=3000 width=220) (actual time=51.524..54.499 rows=324.00 loops=1)
+         Buffers: shared hit=1390 read=14
+         ->  Nested Loop  (cost=209.26..103939.69 rows=3000 width=106) (actual time=50.177..52.350 rows=324.00 loops=1)
+               Buffers: shared hit=454 read=14
+               ->  Nested Loop  (cost=209.11..103854.15 rows=3000 width=76) (actual time=50.163..52.179 rows=324.00 loops=1)
+                     Buffers: shared hit=376 read=14
+                     ->  Hash Join  (cost=208.96..103760.21 rows=3000 width=60) (actual time=50.141..51.903 rows=324.00 loops=1)
+                           Hash Cond: (o.delivery_address_id = da.id)
+                           Buffers: shared hit=158 read=14
+                           ->  Seq Scan on "Order" o  (cost=0.00..103510.00 rows=3000 width=33) (actual time=47.961..49.588 rows=324.00 loops=1)
+                                 Filter: ((ANY (id = (hashed SubPlan 6).col1)) AND (ANY (id = (hashed SubPlan 4).col1)))
+                                 Rows Removed by Filter: 11676
+                                 Buffers: shared hit=107 read=14
+                                 SubPlan 6
+                                   ->  Index Only Scan using idx_complaint_order on "Complaint" c_1  (cost=0.28..42.28 rows=1200 width=4) (actual time=0.033..0.112 rows=1200.00 loops=1)
+                                         Heap Fetches: 0
+                                         Index Searches: 1
+                                         Buffers: shared hit=6
+                                 SubPlan 4
+                                   ->  Index Only Scan using idx_delivery_status_order on "Delivery" d  (cost=0.29..77.22 rows=3253 width=4) (actual time=0.115..0.408 rows=3198.00 loops=1)
+                                         Index Cond: (status = 'FAILED'::text)
+                                         Heap Fetches: 0
+                                         Index Searches: 1
+                                         Buffers: shared hit=1 read=14
+                           ->  Hash  (cost=134.38..134.38 rows=5966 width=35) (actual time=2.168..2.170 rows=5966.00 loops=1)
+                                 Buckets: 8192  Batches: 1  Memory Usage: 470kB
+                                 Buffers: shared hit=51
+                                 ->  Hash Join  (cost=9.88..134.38 rows=5966 width=35) (actual time=0.073..1.225 rows=5966.00 loops=1)
+                                       Hash Cond: (da.postal_code_id = pc.id)
+                                       Buffers: shared hit=51
+                                       ->  Seq Scan on "DeliveryAddress" da  (cost=0.00..108.66 rows=5966 width=32) (actual time=0.011..0.209 rows=5966.00 loops=1)
+                                             Buffers: shared hit=49
+                                       ->  Hash  (cost=5.50..5.50 rows=350 width=11) (actual time=0.054..0.055 rows=350.00 loops=1)
+                                             Buckets: 1024  Batches: 1  Memory Usage: 24kB
+                                             Buffers: shared hit=2
+                                             ->  Seq Scan on "PostalCode" pc  (cost=0.00..5.50 rows=350 width=11) (actual time=0.008..0.025 rows=350.00 loops=1)
+                                                   Buffers: shared hit=2
+                     ->  Memoize  (cost=0.15..0.17 rows=1 width=24) (actual time=0.001..0.001 rows=1.00 loops=324)
+                           Cache Key: o.delivery_window_id
+                           Cache Mode: logical
+                           Hits: 215  Misses: 109  Evictions: 0  Overflows: 0  Memory Usage: 14kB
+                           Buffers: shared hit=218
+                           ->  Index Scan using "DeliveryWindow_pkey" on "DeliveryWindow" dw  (cost=0.14..0.16 rows=1 width=24) (actual time=0.001..0.001 rows=1.00 loops=109)
+                                 Index Cond: (id = o.delivery_window_id)
+                                 Index Searches: 109
+                                 Buffers: shared hit=218
+               ->  Memoize  (cost=0.15..0.30 rows=1 width=38) (actual time=0.000..0.000 rows=1.00 loops=324)
+                     Cache Key: dw.catering_company_id
+                     Cache Mode: logical
+                     Hits: 285  Misses: 39  Evictions: 0  Overflows: 0  Memory Usage: 6kB
+                     Buffers: shared hit=78
+                     ->  Index Scan using "CateringCompany_pkey" on "CateringCompany" cc  (cost=0.14..0.29 rows=1 width=38) (actual time=0.001..0.001 rows=1.00 loops=39)
+                           Index Cond: (id = dw.catering_company_id)
+                           Index Searches: 39
+                           Buffers: shared hit=78
+         ->  Memoize  (cost=0.29..0.47 rows=1 width=41) (actual time=0.002..0.002 rows=1.00 loops=324)
+               Cache Key: o.user_id
+               Cache Mode: logical
+               Hits: 14  Misses: 310  Evictions: 0  Overflows: 0  Memory Usage: 44kB
+               Buffers: shared hit=930
+               ->  Index Scan using "User_pkey" on "User" u  (cost=0.28..0.46 rows=1 width=41) (actual time=0.001..0.001 rows=1.00 loops=310)
+                     Index Cond: (id = o.user_id)
+                     Index Searches: 310
+                     Buffers: shared hit=930
+         SubPlan 2
+           ->  Index Only Scan using idx_complaint_order on "Complaint" c  (cost=0.28..42.28 rows=1200 width=4) (actual time=0.016..0.084 rows=1200.00 loops=1)
+                 Heap Fetches: 0
+                 Index Searches: 1
+                 Buffers: shared hit=6
+ Planning:
+   Buffers: shared hit=1318
+ Planning Time: 2.971 ms
+ JIT:
+   Functions: 85
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 4.081 ms (Deform 1.788 ms), Inlining 0.000 ms, Optimization 5.754 ms, Emission 42.028 ms, Total 51.863 ms
+ Execution Time: 96.541 ms
+(81 rows)
+

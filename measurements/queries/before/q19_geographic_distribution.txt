@@ -1,0 +1,115 @@
+-- phase: before
+-- file: q19_geographic_distribution.pgsql
+-- wall_ms: 27.686
+-- settings: jit=off, parallel default
+
+Incremental Sort  (cost=2843.61..2882.02 rows=597 width=192) (actual time=25.736..26.217 rows=350.00 loops=1)
+  Sort Key: (count(DISTINCT uda.user_id)) DESC, (COALESCE(a.orders, '0'::numeric)) DESC, da.city, pc.code
+  Presorted Key: (count(DISTINCT uda.user_id))
+  Full-sort Groups: 9  Sort Method: quicksort  Average Memory: 30kB  Peak Memory: 30kB
+  Buffers: shared hit=401
+  ->  WindowAgg  (cost=2843.48..2865.85 rows=597 width=192) (actual time=25.640..25.959 rows=350.00 loops=1)
+        Window: w1 AS (ORDER BY (count(DISTINCT uda.user_id)) ROWS UNBOUNDED PRECEDING)
+        Storage: Memory  Maximum Storage: 17kB
+        Buffers: shared hit=401
+        ->  Sort  (cost=2843.46..2844.95 rows=597 width=120) (actual time=25.629..25.658 rows=350.00 loops=1)
+              Sort Key: (count(DISTINCT uda.user_id)) DESC
+              Sort Method: quicksort  Memory: 56kB
+              Buffers: shared hit=401
+              ->  Hash Join  (cost=2654.52..2815.93 rows=597 width=120) (actual time=21.880..25.568 rows=350.00 loops=1)
+                    Hash Cond: (da.postal_code_id = pc.id)
+                    Buffers: shared hit=401
+                    ->  Hash Left Join  (cost=2644.65..2804.47 rows=597 width=117) (actual time=21.816..25.434 rows=350.00 loops=1)
+                          Hash Cond: ((da.postal_code_id = a.postal_code_id) AND ((da.city)::text = (a.city)::text))
+                          Buffers: shared hit=399
+                          ->  Merge Left Join  (cost=1647.48..1804.17 rows=597 width=37) (actual time=14.334..17.843 rows=350.00 loops=1)
+                                Merge Cond: ((da.postal_code_id = da_1.postal_code_id) AND ((da.city)::text = (da_1.city)::text))
+                                Buffers: shared hit=250
+                                ->  GroupAggregate  (cost=414.50..433.01 rows=597 width=29) (actual time=6.248..7.671 rows=350.00 loops=1)
+                                      Group Key: da.postal_code_id, da.city
+                                      Buffers: shared hit=101
+                                      ->  Sort  (cost=414.50..417.01 rows=1003 width=21) (actual time=6.229..6.598 rows=5858.00 loops=1)
+                                            Sort Key: da.postal_code_id, da.city, da.id
+                                            Sort Method: quicksort  Memory: 428kB
+                                            Buffers: shared hit=101
+                                            ->  Hash Join  (cost=223.44..364.50 rows=1003 width=21) (actual time=2.492..3.725 rows=5858.00 loops=1)
+                                                  Hash Cond: (da.id = uda.delivery_address_id)
+                                                  Buffers: shared hit=101
+                                                  ->  Seq Scan on "DeliveryAddress" da  (cost=0.00..108.66 rows=5966 width=17) (actual time=0.003..0.214 rows=5966.00 loops=1)
+                                                        Buffers: shared hit=49
+                                                  ->  Hash  (cost=210.90..210.90 rows=1003 width=8) (actual time=2.486..2.489 rows=5858.00 loops=1)
+                                                        Buckets: 8192 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 293kB
+                                                        Buffers: shared hit=52
+                                                        ->  Hash Join  (cost=85.83..210.90 rows=1003 width=8) (actual time=0.895..1.983 rows=5858.00 loops=1)
+                                                              Hash Cond: (uda.user_id = up.user_id)
+                                                              Buffers: shared hit=52
+                                                              ->  Seq Scan on "UserDeliveryAddress" uda  (cost=0.00..92.66 rows=5966 width=8) (actual time=0.002..0.202 rows=5966.00 loops=1)
+                                                                    Buffers: shared hit=33
+                                                              ->  Hash  (cost=77.43..77.43 rows=672 width=4) (actual time=0.890..0.893 rows=3930.00 loops=1)
+                                                                    Buckets: 4096 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 171kB
+                                                                    Buffers: shared hit=19
+                                                                    ->  Hash Join  (cost=1.09..77.43 rows=672 width=4) (actual time=0.010..0.578 rows=3930.00 loops=1)
+                                                                          Hash Cond: (up.permission_id = p.id)
+                                                                          Buffers: shared hit=19
+                                                                          ->  Seq Scan on "UserPermission" up  (cost=0.00..58.29 rows=4029 width=8) (actual time=0.003..0.134 rows=4029.00 loops=1)
+                                                                                Buffers: shared hit=18
+                                                                          ->  Hash  (cost=1.07..1.07 rows=1 width=4) (actual time=0.004..0.005 rows=1.00 loops=1)
+                                                                                Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                                                Buffers: shared hit=1
+                                                                                ->  Seq Scan on "Permission" p  (cost=0.00..1.07 rows=1 width=4) (actual time=0.003..0.004 rows=1.00 loops=1)
+                                                                                      Filter: ((code)::text = 'CLIENT'::text)
+                                                                                      Rows Removed by Filter: 5
+                                                                                      Buffers: shared hit=1
+                                ->  GroupAggregate  (cost=1232.98..1353.16 rows=597 width=21) (actual time=8.080..10.078 rows=350.00 loops=1)
+                                      Group Key: da_1.postal_code_id, da_1.city
+                                      Buffers: shared hit=149
+                                      ->  Sort  (cost=1232.98..1261.53 rows=11421 width=17) (actual time=8.067..8.739 rows=11421.00 loops=1)
+                                            Sort Key: da_1.postal_code_id, da_1.city, o.delivery_address_id
+                                            Sort Method: quicksort  Memory: 800kB
+                                            Buffers: shared hit=149
+                                            ->  Hash Join  (cost=183.24..463.24 rows=11421 width=17) (actual time=1.009..3.436 rows=11421.00 loops=1)
+                                                  Hash Cond: (o.delivery_address_id = da_1.id)
+                                                  Buffers: shared hit=149
+                                                  ->  Seq Scan on "Order" o  (cost=0.00..250.00 rows=11421 width=4) (actual time=0.008..0.977 rows=11421.00 loops=1)
+                                                        Filter: ((status)::text <> 'CANCELLED'::text)
+                                                        Rows Removed by Filter: 579
+                                                        Buffers: shared hit=100
+                                                  ->  Hash  (cost=108.66..108.66 rows=5966 width=17) (actual time=0.996..0.996 rows=5966.00 loops=1)
+                                                        Buckets: 8192  Batches: 1  Memory Usage: 363kB
+                                                        Buffers: shared hit=49
+                                                        ->  Seq Scan on "DeliveryAddress" da_1  (cost=0.00..108.66 rows=5966 width=17) (actual time=0.003..0.402 rows=5966.00 loops=1)
+                                                              Buffers: shared hit=49
+                          ->  Hash  (cost=980.03..980.03 rows=1142 width=93) (actual time=7.477..7.479 rows=350.00 loops=1)
+                                Buckets: 2048  Batches: 1  Memory Usage: 43kB
+                                Buffers: shared hit=149
+                                ->  Subquery Scan on a  (cost=948.63..980.03 rows=1142 width=93) (actual time=7.258..7.419 rows=350.00 loops=1)
+                                      Buffers: shared hit=149
+                                      ->  HashAggregate  (cost=948.63..968.61 rows=1142 width=93) (actual time=7.257..7.394 rows=350.00 loops=1)
+                                            Group Key: da_2.postal_code_id, da_2.city
+                                            Batches: 1  Memory Usage: 113kB
+                                            Buffers: shared hit=149
+                                            ->  HashAggregate  (cost=577.45..691.66 rows=11421 width=25) (actual time=5.993..6.501 rows=4724.00 loops=1)
+                                                  Group Key: da_2.postal_code_id, da_2.city, o_1.user_id
+                                                  Batches: 1  Memory Usage: 537kB
+                                                  Buffers: shared hit=149
+                                                  ->  Hash Join  (cost=183.24..463.24 rows=11421 width=17) (actual time=1.105..3.756 rows=11421.00 loops=1)
+                                                        Hash Cond: (o_1.delivery_address_id = da_2.id)
+                                                        Buffers: shared hit=149
+                                                        ->  Seq Scan on "Order" o_1  (cost=0.00..250.00 rows=11421 width=8) (actual time=0.007..1.044 rows=11421.00 loops=1)
+                                                              Filter: ((status)::text <> 'CANCELLED'::text)
+                                                              Rows Removed by Filter: 579
+                                                              Buffers: shared hit=100
+                                                        ->  Hash  (cost=108.66..108.66 rows=5966 width=17) (actual time=1.093..1.093 rows=5966.00 loops=1)
+                                                              Buckets: 8192  Batches: 1  Memory Usage: 363kB
+                                                              Buffers: shared hit=49
+                                                              ->  Seq Scan on "DeliveryAddress" da_2  (cost=0.00..108.66 rows=5966 width=17) (actual time=0.003..0.438 rows=5966.00 loops=1)
+                                                                    Buffers: shared hit=49
+                    ->  Hash  (cost=5.50..5.50 rows=350 width=11) (actual time=0.061..0.061 rows=350.00 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 24kB
+                          Buffers: shared hit=2
+                          ->  Seq Scan on "PostalCode" pc  (cost=0.00..5.50 rows=350 width=11) (actual time=0.009..0.030 rows=350.00 loops=1)
+                                Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=24
+Planning Time: 0.711 ms
+Execution Time: 26.341 ms

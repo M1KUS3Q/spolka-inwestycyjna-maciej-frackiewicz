@@ -1,0 +1,77 @@
+-- phase: after
+-- file: q11_daily_plan_ingredient_diversity.pgsql
+-- wall_ms: 1496.681
+-- settings: jit=off, parallel default
+
+Sort  (cost=1169817.27..1174279.01 rows=1784694 width=116) (actual time=1491.939..1491.965 rows=612.00 loops=1)
+  Sort Key: (round(avg((count(DISTINCT mi.ingredient_id))), 2)) DESC
+  Sort Method: quicksort  Memory: 92kB
+  Buffers: shared hit=5647, temp read=12267 written=12294
+  ->  GroupAggregate  (cost=689047.89..764897.38 rows=1784694 width=116) (actual time=1441.063..1491.637 rows=612.00 loops=1)
+        Group Key: d.id, cc.name, cv.id
+        Buffers: shared hit=5647, temp read=12267 written=12294
+        ->  Sort  (cost=689047.89..693509.62 rows=1784694 width=60) (actual time=1440.947..1467.931 rows=139798.00 loops=1)
+              Sort Key: d.id, cc.name, cv.id
+              Sort Method: external merge  Disk: 10648kB
+              Buffers: shared hit=5647, temp read=12267 written=12294
+              ->  Hash Join  (cost=301282.20..369528.00 rows=1784694 width=60) (actual time=1032.368..1392.004 rows=139798.00 loops=1)
+                    Hash Cond: (d.catering_company_id = cc.id)
+                    Buffers: shared hit=5647, temp read=10936 written=10960
+                    ->  Hash Join  (cost=301279.30..364343.91 rows=1784694 width=30) (actual time=1032.343..1374.483 rows=139798.00 loops=1)
+                          Hash Cond: (cv.diet_id = d.id)
+                          Buffers: shared hit=5645, temp read=10936 written=10960
+                          ->  Hash Join  (cost=301272.68..359529.15 rows=1784694 width=20) (actual time=1032.309..1355.712 rows=139798.00 loops=1)
+                                Hash Cond: (oi.caloric_variant_id = cv.id)
+                                Buffers: shared hit=5642, temp read=10936 written=10960
+                                ->  GroupAggregate  (cost=301253.19..336947.07 rows=1784694 width=16) (actual time=1032.206..1335.759 rows=139798.00 loops=1)
+                                      Group Key: dp.id, oi.caloric_variant_id
+                                      Buffers: shared hit=5637, temp read=10936 written=10960
+                                      ->  Sort  (cost=301253.19..305714.92 rows=1784694 width=12) (actual time=1032.196..1164.395 rows=1714863.00 loops=1)
+                                            Sort Key: dp.id, oi.caloric_variant_id, mi.ingredient_id
+                                            Sort Method: external merge  Disk: 36992kB
+                                            Buffers: shared hit=5637, temp read=10936 written=10960
+                                            ->  Hash Join  (cost=12921.56..54932.30 rows=1784694 width=12) (actual time=70.635..592.179 rows=1714863.00 loops=1)
+                                                  Hash Cond: (pi.meal_id = mi.meal_id)
+                                                  Buffers: shared hit=5637, temp read=1697 written=1697
+                                                  ->  Hash Join  (cost=4521.65..17532.02 rows=629828 width=12) (actual time=27.640..234.000 rows=629828.00 loops=1)
+                                                        Hash Cond: (dp.order_item_id = oi.id)
+                                                        Buffers: shared hit=4431
+                                                        ->  Hash Join  (cost=4036.45..15393.09 rows=629828 width=12) (actual time=25.396..162.552 rows=629828.00 loops=1)
+                                                              Hash Cond: (pi.daily_plan_id = dp.id)
+                                                              Buffers: shared hit=4296
+                                                              ->  Seq Scan on "PlanItem" pi  (cost=0.00..9703.28 rows=629828 width=8) (actual time=0.004..28.110 rows=629828.00 loops=1)
+                                                                    Buffers: shared hit=3405
+                                                              ->  Hash  (cost=2288.98..2288.98 rows=139798 width=8) (actual time=25.321..25.321 rows=139798.00 loops=1)
+                                                                    Buckets: 262144  Batches: 1  Memory Usage: 7509kB
+                                                                    Buffers: shared hit=891
+                                                                    ->  Seq Scan on "DailyPlan" dp  (cost=0.00..2288.98 rows=139798 width=8) (actual time=0.004..7.953 rows=139798.00 loops=1)
+                                                                          Buffers: shared hit=891
+                                                        ->  Hash  (cost=290.64..290.64 rows=15564 width=8) (actual time=2.236..2.236 rows=15564.00 loops=1)
+                                                              Buckets: 16384  Batches: 1  Memory Usage: 736kB
+                                                              Buffers: shared hit=135
+                                                              ->  Seq Scan on "OrderItem" oi  (cost=0.00..290.64 rows=15564 width=8) (actual time=0.006..0.960 rows=15564.00 loops=1)
+                                                                    Buffers: shared hit=135
+                                                  ->  Hash  (cost=3929.96..3929.96 rows=272396 width=8) (actual time=42.890..42.890 rows=272396.00 loops=1)
+                                                        Buckets: 262144  Batches: 2  Memory Usage: 7360kB
+                                                        Buffers: shared hit=1206, temp written=466
+                                                        ->  Seq Scan on "MealIngredient" mi  (cost=0.00..3929.96 rows=272396 width=8) (actual time=0.003..15.342 rows=272396.00 loops=1)
+                                                              Buffers: shared hit=1206
+                                ->  Hash  (cost=11.44..11.44 rows=644 width=12) (actual time=0.098..0.099 rows=644.00 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 36kB
+                                      Buffers: shared hit=5
+                                      ->  Seq Scan on "CaloricVariant" cv  (cost=0.00..11.44 rows=644 width=12) (actual time=0.003..0.045 rows=644.00 loops=1)
+                                            Buffers: shared hit=5
+                          ->  Hash  (cost=4.61..4.61 rows=161 width=14) (actual time=0.032..0.032 rows=161.00 loops=1)
+                                Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                Buffers: shared hit=3
+                                ->  Seq Scan on "Diet" d  (cost=0.00..4.61 rows=161 width=14) (actual time=0.003..0.016 rows=161.00 loops=1)
+                                      Buffers: shared hit=3
+                    ->  Hash  (cost=2.40..2.40 rows=40 width=38) (actual time=0.022..0.022 rows=40.00 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                          Buffers: shared hit=2
+                          ->  Seq Scan on "CateringCompany" cc  (cost=0.00..2.40 rows=40 width=38) (actual time=0.009..0.015 rows=40.00 loops=1)
+                                Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=48
+Planning Time: 0.713 ms
+Execution Time: 1495.288 ms

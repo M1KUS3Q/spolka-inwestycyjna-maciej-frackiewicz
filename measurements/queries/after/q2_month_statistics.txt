@@ -1,0 +1,46 @@
+-- phase: after
+-- file: q2_month_statistics.pgsql
+-- wall_ms: 27.904
+-- settings: jit=off, parallel default
+
+WindowAgg  (cost=1500.45..2185.11 rows=11412 width=266) (actual time=22.629..27.097 rows=961.00 loops=1)
+  Window: w1 AS (PARTITION BY "CateringCompany".name ORDER BY (to_char("Order".created_at, 'YYYY-MM'::text)))
+  Storage: Memory  Maximum Storage: 17kB
+  Buffers: shared hit=221
+  ->  GroupAggregate  (cost=1500.39..1956.87 rows=11412 width=202) (actual time=22.617..26.457 rows=961.00 loops=1)
+        Group Key: "CateringCompany".name, (to_char("Order".created_at, 'YYYY-MM'::text))
+        Buffers: shared hit=221
+        ->  Sort  (cost=1500.39..1528.92 rows=11412 width=95) (actual time=22.600..23.307 rows=11412.00 loops=1)
+              Sort Key: "CateringCompany".name, (to_char("Order".created_at, 'YYYY-MM'::text))
+              Sort Method: quicksort  Memory: 1413kB
+              Buffers: shared hit=221
+              ->  Hash Join  (cost=376.53..731.32 rows=11412 width=95) (actual time=2.027..10.004 rows=11412.00 loops=1)
+                    Hash Cond: ("DeliveryWindow".catering_company_id = "CateringCompany".id)
+                    Buffers: shared hit=221
+                    ->  Hash Join  (cost=373.63..666.77 rows=11412 width=41) (actual time=2.005..6.737 rows=11412.00 loops=1)
+                          Hash Cond: ("Order".delivery_window_id = "DeliveryWindow".id)
+                          Buffers: shared hit=219
+                          ->  Hash Join  (cost=370.00..632.09 rows=11412 width=41) (actual time=1.985..5.277 rows=11412.00 loops=1)
+                                Hash Cond: ("Billing".order_id = "Order".id)
+                                Buffers: shared hit=218
+                                ->  Seq Scan on "Billing"  (cost=0.00..232.12 rows=11412 width=33) (actual time=0.002..0.585 rows=11412.00 loops=1)
+                                      Buffers: shared hit=118
+                                ->  Hash  (cost=220.00..220.00 rows=12000 width=16) (actual time=1.975..1.975 rows=12000.00 loops=1)
+                                      Buckets: 16384  Batches: 1  Memory Usage: 691kB
+                                      Buffers: shared hit=100
+                                      ->  Seq Scan on "Order"  (cost=0.00..220.00 rows=12000 width=16) (actual time=0.003..0.901 rows=12000.00 loops=1)
+                                            Buffers: shared hit=100
+                          ->  Hash  (cost=2.17..2.17 rows=117 width=8) (actual time=0.018..0.018 rows=117.00 loops=1)
+                                Buckets: 1024  Batches: 1  Memory Usage: 13kB
+                                Buffers: shared hit=1
+                                ->  Seq Scan on "DeliveryWindow"  (cost=0.00..2.17 rows=117 width=8) (actual time=0.002..0.008 rows=117.00 loops=1)
+                                      Buffers: shared hit=1
+                    ->  Hash  (cost=2.40..2.40 rows=40 width=38) (actual time=0.016..0.017 rows=40.00 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                          Buffers: shared hit=2
+                          ->  Seq Scan on "CateringCompany"  (cost=0.00..2.40 rows=40 width=38) (actual time=0.006..0.010 rows=40.00 loops=1)
+                                Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.290 ms
+Execution Time: 27.168 ms

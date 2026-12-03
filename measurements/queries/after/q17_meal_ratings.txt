@@ -1,0 +1,69 @@
+-- phase: after
+-- file: q17_meal_ratings.pgsql
+-- wall_ms: 17.298
+-- settings: jit=off, parallel default
+
+Sort  (cost=2232.80..2233.64 rows=335 width=225) (actual time=15.730..15.840 rows=2503.00 loops=1)
+  Sort Key: mo.meal_rank, cc.name
+  Sort Method: quicksort  Memory: 521kB
+  Buffers: shared hit=7596
+  CTE reviewed
+    ->  Seq Scan on "Review" r  (cost=0.00..141.25 rows=2496 width=12) (actual time=0.006..0.737 rows=2504.00 loops=1)
+          Filter: ((meal_id IS NOT NULL) AND ((moderation_status)::text = 'VISIBLE'::text))
+          Rows Removed by Filter: 1996
+          Buffers: shared hit=85
+  ->  Nested Loop  (cost=710.28..2077.50 rows=335 width=225) (actual time=6.554..13.772 rows=2503.00 loops=1)
+        Buffers: shared hit=7596
+        ->  Hash Join  (cost=709.99..755.08 rows=335 width=186) (actual time=6.536..8.982 rows=2503.00 loops=1)
+              Hash Cond: (reviewed.meal_id = mo.meal_id)
+              Buffers: shared hit=87
+              ->  Hash Join  (cost=301.11..345.32 rows=335 width=126) (actual time=2.853..4.683 rows=2503.00 loops=1)
+                    Hash Cond: (reviewed.catering_company_id = ca.catering_company_id)
+                    Buffers: shared hit=87
+                    ->  Hash Join  (cost=77.78..121.07 rows=344 width=86) (actual time=1.672..3.108 rows=2503.00 loops=1)
+                          Hash Cond: (reviewed.catering_company_id = cc.id)
+                          Buffers: shared hit=87
+                          ->  HashAggregate  (cost=74.88..96.37 rows=1719 width=56) (actual time=1.639..2.687 rows=2503.00 loops=1)
+                                Group Key: reviewed.meal_id, reviewed.catering_company_id
+                                Batches: 1  Memory Usage: 593kB
+                                Buffers: shared hit=85
+                                ->  CTE Scan on reviewed  (cost=0.00..49.92 rows=2496 width=12) (actual time=0.008..1.105 rows=2504.00 loops=1)
+                                      Storage: Memory  Maximum Storage: 130kB
+                                      Buffers: shared hit=85
+                          ->  Hash  (cost=2.40..2.40 rows=40 width=38) (actual time=0.026..0.027 rows=40.00 loops=1)
+                                Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                                Buffers: shared hit=2
+                                ->  Seq Scan on "CateringCompany" cc  (cost=0.00..2.40 rows=40 width=38) (actual time=0.012..0.019 rows=40.00 loops=1)
+                                      Buffers: shared hit=2
+                    ->  Hash  (cost=222.84..222.84 rows=39 width=52) (actual time=1.175..1.177 rows=39.00 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                          ->  Subquery Scan on ca  (cost=190.76..222.84 rows=39 width=52) (actual time=0.803..1.166 rows=39.00 loops=1)
+                                ->  GroupAggregate  (cost=190.76..222.45 rows=39 width=52) (actual time=0.801..1.161 rows=39.00 loops=1)
+                                      Group Key: reviewed_1.catering_company_id
+                                      ->  Sort  (cost=190.76..197.00 rows=2496 width=12) (actual time=0.782..0.891 rows=2504.00 loops=1)
+                                            Sort Key: reviewed_1.catering_company_id, reviewed_1.meal_id
+                                            Sort Method: quicksort  Memory: 175kB
+                                            ->  CTE Scan on reviewed reviewed_1  (cost=0.00..49.92 rows=2496 width=12) (actual time=0.002..0.186 rows=2504.00 loops=1)
+                                                  Storage: Memory  Maximum Storage: 130kB
+              ->  Hash  (cost=387.39..387.39 rows=1719 width=60) (actual time=3.676..3.677 rows=2472.00 loops=1)
+                    Buckets: 4096 (originally 2048)  Batches: 1 (originally 1)  Memory Usage: 197kB
+                    ->  Subquery Scan on mo  (cost=335.84..387.39 rows=1719 width=60) (actual time=2.292..3.390 rows=2472.00 loops=1)
+                          ->  WindowAgg  (cost=335.84..370.20 rows=1719 width=68) (actual time=2.291..3.233 rows=2472.00 loops=1)
+                                Window: w1 AS (ORDER BY (avg(reviewed_2.rating)), (count(*)) ROWS UNBOUNDED PRECEDING)
+                                Storage: Memory  Maximum Storage: 17kB
+                                ->  Sort  (cost=335.82..340.12 rows=1719 width=52) (actual time=2.284..2.377 rows=2472.00 loops=1)
+                                      Sort Key: (avg(reviewed_2.rating)) DESC, (count(*)) DESC
+                                      Sort Method: quicksort  Memory: 212kB
+                                      ->  GroupAggregate  (cost=190.76..243.45 rows=1719 width=52) (actual time=0.548..1.800 rows=2472.00 loops=1)
+                                            Group Key: reviewed_2.meal_id
+                                            ->  Sort  (cost=190.76..197.00 rows=2496 width=12) (actual time=0.541..0.689 rows=2504.00 loops=1)
+                                                  Sort Key: reviewed_2.meal_id, reviewed_2.catering_company_id
+                                                  Sort Method: quicksort  Memory: 175kB
+                                                  ->  CTE Scan on reviewed reviewed_2  (cost=0.00..49.92 rows=2496 width=12) (actual time=0.001..0.183 rows=2504.00 loops=1)
+                                                        Storage: Memory  Maximum Storage: 130kB
+        ->  Index Scan using "Meal_pkey" on "Meal" m  (cost=0.29..3.94 rows=1 width=51) (actual time=0.001..0.001 rows=1.00 loops=2503)
+              Index Cond: (id = mo.meal_id)
+              Index Searches: 2503
+              Buffers: shared hit=7509
+Planning Time: 0.550 ms
+Execution Time: 15.995 ms

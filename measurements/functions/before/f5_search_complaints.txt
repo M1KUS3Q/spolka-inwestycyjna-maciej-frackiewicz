@@ -1,0 +1,49 @@
+-- phase: before
+-- call: SELECT * FROM search_complaints(p_query => 'dostawa', p_resolved => FALSE, p_limit => 50)
+-- wall_ms: 2.254
+-- settings: jit=off, parallel default
+
+Limit  (cost=82.40..82.41 rows=1 width=300) (actual time=1.118..1.123 rows=50.00 loops=1)
+  Buffers: shared hit=800
+  ->  Sort  (cost=82.40..82.41 rows=1 width=300) (actual time=1.118..1.120 rows=50.00 loops=1)
+        Sort Key: ((CASE WHEN (lower((c.subject)::text) ~~ '%dostawa%'::text) THEN 2 WHEN (lower(c.description) ~~ '%dostawa%'::text) THEN 1 ELSE 0 END)::real) DESC, c.created_at DESC, c.id DESC
+        Sort Method: quicksort  Memory: 44kB
+        Buffers: shared hit=800
+        ->  Nested Loop Left Join  (cost=1.14..82.39 rows=1 width=300) (actual time=0.034..1.069 rows=59.00 loops=1)
+              Buffers: shared hit=800
+              ->  Nested Loop  (cost=0.85..74.07 rows=1 width=275) (actual time=0.030..0.918 rows=59.00 loops=1)
+                    Buffers: shared hit=623
+                    ->  Nested Loop  (cost=0.71..73.77 rows=1 width=245) (actual time=0.028..0.868 rows=59.00 loops=1)
+                          Buffers: shared hit=505
+                          ->  Nested Loop  (cost=0.57..73.61 rows=1 width=245) (actual time=0.026..0.815 rows=59.00 loops=1)
+                                Buffers: shared hit=387
+                                ->  Nested Loop  (cost=0.29..65.30 rows=1 width=226) (actual time=0.022..0.727 rows=59.00 loops=1)
+                                      Buffers: shared hit=210
+                                      ->  Seq Scan on "Complaint" c  (cost=0.00..57.00 rows=1 width=213) (actual time=0.015..0.610 rows=59.00 loops=1)
+                                            Filter: ((resolved_at IS NULL) AND ((lower((subject)::text) ~~ '%dostawa%'::text) OR (lower(description) ~~ '%dostawa%'::text)))
+                                            Rows Removed by Filter: 1141
+                                            Buffers: shared hit=33
+                                      ->  Index Scan using "Order_pkey" on "Order" o  (cost=0.29..8.30 rows=1 width=17) (actual time=0.002..0.002 rows=1.00 loops=59)
+                                            Index Cond: (id = c.order_id)
+                                            Index Searches: 59
+                                            Buffers: shared hit=177
+                                ->  Index Scan using "User_pkey" on "User" u  (cost=0.28..8.30 rows=1 width=27) (actual time=0.001..0.001 rows=1.00 loops=59)
+                                      Index Cond: (id = c.user_id)
+                                      Index Searches: 59
+                                      Buffers: shared hit=177
+                          ->  Index Scan using "DeliveryWindow_pkey" on "DeliveryWindow" dw  (cost=0.14..0.16 rows=1 width=8) (actual time=0.001..0.001 rows=1.00 loops=59)
+                                Index Cond: (id = o.delivery_window_id)
+                                Index Searches: 59
+                                Buffers: shared hit=118
+                    ->  Index Scan using "CateringCompany_pkey" on "CateringCompany" cc  (cost=0.14..0.29 rows=1 width=38) (actual time=0.001..0.001 rows=1.00 loops=59)
+                          Index Cond: (id = dw.catering_company_id)
+                          Index Searches: 59
+                          Buffers: shared hit=118
+              ->  Index Scan using "Delivery_pkey" on "Delivery" d  (cost=0.29..8.31 rows=1 width=25) (actual time=0.002..0.002 rows=1.00 loops=59)
+                    Index Cond: (id = c.delivery_id)
+                    Index Searches: 59
+                    Buffers: shared hit=177
+Planning:
+  Buffers: shared hit=29
+Planning Time: 0.733 ms
+Execution Time: 1.153 ms

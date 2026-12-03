@@ -1,0 +1,28 @@
+-- phase: after
+-- file: q18_months_orders.pgsql
+-- wall_ms: 91.245
+-- settings: jit=off, parallel default
+
+GroupAggregate  (cost=7773.42..8357.19 rows=742 width=80) (actual time=80.691..89.710 rows=12.00 loops=1)
+  Group Key: (EXTRACT(month FROM date.scheduled_date))
+  Buffers: shared hit=1031
+  ->  Sort  (cost=7773.42..7915.19 rows=56707 width=40) (actual time=79.818..82.407 rows=56941.00 loops=1)
+        Sort Key: (EXTRACT(month FROM date.scheduled_date)), order_.user_id
+        Sort Method: quicksort  Memory: 3316kB
+        Buffers: shared hit=1031
+        ->  Hash Join  (cost=370.00..3296.05 rows=56707 width=40) (actual time=1.727..20.621 rows=56941.00 loops=1)
+              Hash Cond: (date.order_id = order_.id)
+              Buffers: shared hit=1031
+              ->  Seq Scan on "Delivery" date  (cost=0.00..2635.38 rows=56707 width=12) (actual time=0.007..7.509 rows=56941.00 loops=1)
+                    Filter: ((scheduled_date >= '2025-01-01'::date) AND (scheduled_date < '2026-01-01'::date))
+                    Rows Removed by Filter: 56684
+                    Buffers: shared hit=931
+              ->  Hash  (cost=220.00..220.00 rows=12000 width=8) (actual time=1.707..1.709 rows=12000.00 loops=1)
+                    Buckets: 16384  Batches: 1  Memory Usage: 597kB
+                    Buffers: shared hit=100
+                    ->  Seq Scan on "Order" order_  (cost=0.00..220.00 rows=12000 width=8) (actual time=0.003..0.713 rows=12000.00 loops=1)
+                          Buffers: shared hit=100
+Planning:
+  Buffers: shared hit=12
+Planning Time: 0.187 ms
+Execution Time: 89.743 ms

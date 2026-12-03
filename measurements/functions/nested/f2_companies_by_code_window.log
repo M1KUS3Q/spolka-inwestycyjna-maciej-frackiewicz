@@ -1,0 +1,84 @@
+2026-12-03 21:04:07.508 CET [64611] LOG:  duration: 0.375 ms  plan:
+	Query Text: 
+	    SELECT
+	        company.id,
+	        company.name,
+	        company.contact_email,
+	        company.contact_phone,
+	        company.verification_status,
+	
+	        ARRAY_AGG(
+	            DISTINCT
+	                window_.start_time::TEXT || ' - ' || window_.end_time::TEXT
+	            ORDER BY
+	                window_.start_time::TEXT || ' - ' || window_.end_time::TEXT
+	        ),
+	
+	        COUNT(DISTINCT diet.id)
+	    FROM
+	        "CateringCompany" company
+	        JOIN "CateringCompanyPostalCode" company_code ON company_code.catering_company_id = company.id
+	        JOIN "PostalCode" code ON code.id = company_code.postal_code_id
+	        JOIN "DeliveryWindow" window_ ON window_.catering_company_id = company.id
+	        JOIN "Diet" diet ON diet.catering_company_id = company.id
+	    WHERE
+	        code.code = p_postal_code
+	        AND company.verification_status = 'VERIFIED'
+	        AND window_.start_time < p_end_time
+	        AND window_.end_time > p_start_time
+	    GROUP BY
+	        company.id,
+	        company.name,
+	        company.contact_email,
+	        company.contact_phone,
+	        company.verification_status
+	    ORDER BY company.name;
+	
+	Query Parameters: $1 = '00-001', $2 = '09:00:00', $3 = '12:00:00'
+	GroupAggregate  (cost=48.39..49.59 rows=32 width=124) (actual time=0.365..0.373 rows=4.00 loops=1)
+	  Group Key: company.name
+	  Buffers: shared hit=34
+	  ->  Sort  (cost=48.39..48.47 rows=32 width=104) (actual time=0.337..0.339 rows=18.00 loops=1)
+	        Sort Key: company.name, ((((window_.start_time)::text || ' - '::text) || (window_.end_time)::text))
+	        Sort Method: quicksort  Memory: 27kB
+	        Buffers: shared hit=31
+	        ->  Hash Join  (cost=10.08..47.59 rows=32 width=104) (actual time=0.129..0.309 rows=18.00 loops=1)
+	              Hash Cond: (company_code.catering_company_id = window_.catering_company_id)
+	              Buffers: shared hit=28
+	              ->  Nested Loop  (cost=6.67..43.72 rows=24 width=96) (actual time=0.084..0.258 rows=18.00 loops=1)
+	                    Buffers: shared hit=27
+	                    ->  Nested Loop  (cost=6.53..42.13 rows=6 width=88) (actual time=0.070..0.237 rows=4.00 loops=1)
+	                          Buffers: shared hit=19
+	                          ->  Hash Join  (cost=6.39..41.12 rows=6 width=4) (actual time=0.062..0.224 rows=4.00 loops=1)
+	                                Hash Cond: (company_code.postal_code_id = code.id)
+	                                Buffers: shared hit=11
+	                                ->  Seq Scan on "CateringCompanyPostalCode" company_code  (cost=0.00..29.33 rows=2033 width=8) (actual time=0.007..0.069 rows=2033.00 loops=1)
+	                                      Buffers: shared hit=9
+	                                ->  Hash  (cost=6.38..6.38 rows=1 width=4) (actual time=0.028..0.028 rows=1.00 loops=1)
+	                                      Buckets: 1024  Batches: 1  Memory Usage: 9kB
+	                                      Buffers: shared hit=2
+	                                      ->  Seq Scan on "PostalCode" code  (cost=0.00..6.38 rows=1 width=4) (actual time=0.009..0.026 rows=1.00 loops=1)
+	                                            Filter: ((code)::bpchar = '00-001'::bpchar)
+	                                            Rows Removed by Filter: 349
+	                                            Buffers: shared hit=2
+	                          ->  Index Scan using "CateringCompany_pkey" on "CateringCompany" company  (cost=0.14..0.17 rows=1 width=84) (actual time=0.002..0.002 rows=1.00 loops=4)
+	                                Index Cond: (id = company_code.catering_company_id)
+	                                Filter: ((verification_status)::text = 'VERIFIED'::text)
+	                                Index Searches: 4
+	                                Buffers: shared hit=8
+	                    ->  Index Scan using uq_diet_company_name on "Diet" diet  (cost=0.14..0.22 rows=4 width=8) (actual time=0.004..0.005 rows=4.50 loops=4)
+	                          Index Cond: (catering_company_id = company_code.catering_company_id)
+	                          Index Searches: 4
+	                          Buffers: shared hit=8
+	              ->  Hash  (cost=2.75..2.75 rows=52 width=20) (actual time=0.035..0.036 rows=39.00 loops=1)
+	                    Buckets: 1024  Batches: 1  Memory Usage: 10kB
+	                    Buffers: shared hit=1
+	                    ->  Seq Scan on "DeliveryWindow" window_  (cost=0.00..2.75 rows=52 width=20) (actual time=0.016..0.023 rows=39.00 loops=1)
+	                          Filter: ((start_time < '12:00:00'::time without time zone) AND (end_time > '09:00:00'::time without time zone))
+	                          Rows Removed by Filter: 78
+	                          Buffers: shared hit=1
+2026-12-03 21:04:07.508 CET [64611] CONTEXT:  SQL function "find_companies" statement 1
+2026-12-03 21:04:07.508 CET [64611] LOG:  duration: 3.109 ms  plan:
+	Query Text: SELECT * FROM find_companies('00-001'::postal_code, '09:00'::time, '12:00'::time);
+	Function Scan on find_companies  (cost=0.25..10.25 rows=1000 width=172) (actual time=3.078..3.094 rows=4.00 loops=1)
+	  Buffers: shared hit=1106

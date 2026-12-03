@@ -1,0 +1,99 @@
+-- phase: before
+-- file: q13_allergen_offer_analysis.sql
+-- wall_ms: 280.791
+-- settings: jit=off, parallel default
+
+Incremental Sort  (cost=55958.63..55963.62 rows=70 width=130) (actual time=278.965..279.020 rows=70.00 loops=1)
+  Sort Key: (COALESCE((count(DISTINCT ma.meal_id)), '0'::bigint)) DESC, a.name, mt.display_order
+  Presorted Key: (COALESCE((count(DISTINCT ma.meal_id)), '0'::bigint))
+  Full-sort Groups: 2  Sort Method: quicksort  Average Memory: 28kB  Peak Memory: 28kB
+  Buffers: shared hit=2496, temp read=959 written=963
+  ->  WindowAgg  (cost=55958.34..55961.65 rows=70 width=130) (actual time=278.912..278.983 rows=70.00 loops=1)
+        Window: w1 AS (ORDER BY (COALESCE((count(DISTINCT ma.meal_id)), '0'::bigint)) ROWS UNBOUNDED PRECEDING)
+        Storage: Memory  Maximum Storage: 17kB
+        Buffers: shared hit=2496, temp read=959 written=963
+        ->  Sort  (cost=55958.32..55958.50 rows=70 width=74) (actual time=278.898..278.910 rows=70.00 loops=1)
+              Sort Key: (COALESCE((count(DISTINCT ma.meal_id)), '0'::bigint)) DESC
+              Sort Method: quicksort  Memory: 31kB
+              Buffers: shared hit=2496, temp read=959 written=963
+              ->  Merge Left Join  (cost=52194.44..55956.18 rows=70 width=74) (actual time=223.415..278.868 rows=70.00 loops=1)
+                    Merge Cond: (a.id = ma_1.allergen_id)
+                    Join Filter: (mm_1.mealtime_id = mt.id)
+                    Rows Removed by Join Filter: 140
+                    Buffers: shared hit=2496, temp read=959 written=963
+                    ->  Nested Loop  (cost=29762.04..32017.34 rows=70 width=66) (actual time=94.593..125.566 rows=70.00 loops=1)
+                          Buffers: shared hit=1387, temp read=553 written=555
+                          ->  Merge Left Join  (cost=17158.82..18662.97 rows=14 width=32) (actual time=66.376..86.582 rows=14.00 loops=1)
+                                Merge Cond: (a.id = ma.allergen_id)
+                                Buffers: shared hit=667, temp read=332 written=333
+                                ->  Sort  (cost=1.41..1.44 rows=14 width=16) (actual time=0.009..0.013 rows=14.00 loops=1)
+                                      Sort Key: a.id
+                                      Sort Method: quicksort  Memory: 25kB
+                                      Buffers: shared hit=1
+                                      ->  Seq Scan on "Allergen" a  (cost=0.00..1.14 rows=14 width=16) (actual time=0.005..0.006 rows=14.00 loops=1)
+                                            Buffers: shared hit=1
+                                ->  GroupAggregate  (cost=17157.41..18661.18 rows=14 width=20) (actual time=66.363..86.541 rows=14.00 loops=1)
+                                      Group Key: ma.allergen_id
+                                      Buffers: shared hit=666, temp read=332 written=333
+                                      ->  Sort  (cost=17157.41..17533.32 rows=150363 width=8) (actual time=64.776..74.121 rows=150363.00 loops=1)
+                                            Sort Key: ma.allergen_id, ma.meal_id
+                                            Sort Method: external merge  Disk: 2656kB
+                                            Buffers: shared hit=666, temp read=332 written=333
+                                            ->  Seq Scan on "MealAllergen" ma  (cost=0.00..2169.63 rows=150363 width=8) (actual time=0.002..8.560 rows=150363.00 loops=1)
+                                                  Buffers: shared hit=666
+                          ->  Materialize  (cost=12603.22..13353.51 rows=5 width=34) (actual time=2.016..2.782 rows=5.00 loops=14)
+                                Storage: Memory  Maximum Storage: 17kB
+                                Buffers: shared hit=720, temp read=221 written=222
+                                ->  Merge Join  (cost=12603.22..13353.48 rows=5 width=34) (actual time=28.211..38.917 rows=5.00 loops=1)
+                                      Merge Cond: (mm.mealtime_id = mt.id)
+                                      Buffers: shared hit=720, temp read=221 written=222
+                                      ->  Nested Loop  (cost=12602.11..13352.29 rows=5 width=20) (actual time=28.195..38.886 rows=5.00 loops=1)
+                                            Buffers: shared hit=719, temp read=221 written=222
+                                            ->  GroupAggregate  (cost=9747.82..10497.87 rows=5 width=12) (actual time=18.853..29.534 rows=5.00 loops=1)
+                                                  Group Key: mm.mealtime_id
+                                                  Buffers: shared hit=443, temp read=221 written=222
+                                                  ->  Sort  (cost=9747.82..9997.82 rows=100000 width=8) (actual time=16.230..21.770 rows=100000.00 loops=1)
+                                                        Sort Key: mm.mealtime_id, mm.meal_id
+                                                        Sort Method: external merge  Disk: 1768kB
+                                                        Buffers: shared hit=443, temp read=221 written=222
+                                                        ->  Seq Scan on "MealMealtime" mm  (cost=0.00..1443.00 rows=100000 width=8) (actual time=0.010..5.749 rows=100000.00 loops=1)
+                                                              Buffers: shared hit=443
+                                            ->  Materialize  (cost=2854.29..2854.31 rows=1 width=8) (actual time=1.868..1.869 rows=1.00 loops=5)
+                                                  Storage: Memory  Maximum Storage: 17kB
+                                                  Buffers: shared hit=276
+                                                  ->  Aggregate  (cost=2854.29..2854.30 rows=1 width=8) (actual time=9.337..9.338 rows=1.00 loops=1)
+                                                        Buffers: shared hit=276
+                                                        ->  Index Only Scan using "Meal_pkey" on "Meal"  (cost=0.29..2604.29 rows=100000 width=0) (actual time=0.011..5.585 rows=100000.00 loops=1)
+                                                              Heap Fetches: 0
+                                                              Index Searches: 1
+                                                              Buffers: shared hit=276
+                                      ->  Sort  (cost=1.11..1.12 rows=5 width=18) (actual time=0.014..0.016 rows=5.00 loops=1)
+                                            Sort Key: mt.id
+                                            Sort Method: quicksort  Memory: 25kB
+                                            Buffers: shared hit=1
+                                            ->  Seq Scan on "Mealtime" mt  (cost=0.00..1.05 rows=5 width=18) (actual time=0.007..0.008 rows=5.00 loops=1)
+                                                  Buffers: shared hit=1
+                    ->  Materialize  (cost=22432.40..23937.61 rows=70 width=16) (actual time=128.817..153.200 rows=154.00 loops=1)
+                          Storage: Memory  Maximum Storage: 17kB
+                          Buffers: shared hit=1109, temp read=406 written=408
+                          ->  GroupAggregate  (cost=22432.40..23936.73 rows=70 width=16) (actual time=128.813..153.152 rows=70.00 loops=1)
+                                Group Key: ma_1.allergen_id, mm_1.mealtime_id
+                                Buffers: shared hit=1109, temp read=406 written=408
+                                ->  Sort  (cost=22432.40..22808.31 rows=150363 width=12) (actual time=128.459..140.350 rows=150363.00 loops=1)
+                                      Sort Key: ma_1.allergen_id, mm_1.mealtime_id, ma_1.meal_id
+                                      Sort Method: external merge  Disk: 3248kB
+                                      Buffers: shared hit=1109, temp read=406 written=408
+                                      ->  Hash Join  (cost=2693.00..6930.12 rows=150363 width=12) (actual time=17.759..54.670 rows=150363.00 loops=1)
+                                            Hash Cond: (ma_1.meal_id = mm_1.meal_id)
+                                            Buffers: shared hit=1109
+                                            ->  Seq Scan on "MealAllergen" ma_1  (cost=0.00..2169.63 rows=150363 width=8) (actual time=0.003..5.168 rows=150363.00 loops=1)
+                                                  Buffers: shared hit=666
+                                            ->  Hash  (cost=1443.00..1443.00 rows=100000 width=8) (actual time=17.719..17.720 rows=100000.00 loops=1)
+                                                  Buckets: 131072  Batches: 1  Memory Usage: 4931kB
+                                                  Buffers: shared hit=443
+                                                  ->  Seq Scan on "MealMealtime" mm_1  (cost=0.00..1443.00 rows=100000 width=8) (actual time=0.004..5.591 rows=100000.00 loops=1)
+                                                        Buffers: shared hit=443
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.478 ms
+Execution Time: 279.774 ms

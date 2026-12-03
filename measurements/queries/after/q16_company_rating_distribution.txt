@@ -1,0 +1,38 @@
+-- phase: after
+-- file: q16_company_rating_distribution.pgsql
+-- wall_ms: 3.211
+-- settings: jit=off, parallel default
+
+Sort  (cost=663.04..663.14 rows=40 width=283) (actual time=2.535..2.538 rows=40.00 loops=1)
+  Sort Key: (round((((((count(*)))::numeric * (avg(v.rating))) + (((10))::numeric * (avg(visible_reviews.rating)))) / (((count(*)) + (10)))::numeric), 2)) DESC NULLS LAST, (count(*)) DESC NULLS LAST, cc.name
+  Sort Method: quicksort  Memory: 31kB
+  Buffers: shared hit=87
+  CTE visible_reviews
+    ->  Seq Scan on "Review" r  (cost=0.00..141.25 rows=3572 width=8) (actual time=0.006..0.536 rows=3572.00 loops=1)
+          Filter: ((moderation_status)::text = 'VISIBLE'::text)
+          Rows Removed by Filter: 928
+          Buffers: shared hit=85
+  ->  Nested Loop  (cost=365.51..520.72 rows=40 width=283) (actual time=1.665..2.511 rows=40.00 loops=1)
+        Buffers: shared hit=87
+        ->  Aggregate  (cost=80.37..80.38 rows=1 width=36) (actual time=1.208..1.208 rows=1.00 loops=1)
+              Buffers: shared hit=85
+              ->  CTE Scan on visible_reviews  (cost=0.00..71.44 rows=3572 width=4) (actual time=0.008..1.014 rows=3572.00 loops=1)
+                    Storage: Memory  Maximum Storage: 144kB
+                    Buffers: shared hit=85
+        ->  Hash Right Join  (cost=285.13..438.13 rows=40 width=154) (actual time=0.448..1.241 rows=40.00 loops=1)
+              Hash Cond: (v.catering_company_id = cc.id)
+              Buffers: shared hit=2
+              ->  GroupAggregate  (cost=282.23..434.73 rows=39 width=124) (actual time=0.433..1.214 rows=39.00 loops=1)
+                    Group Key: v.catering_company_id
+                    ->  Sort  (cost=282.23..291.16 rows=3572 width=8) (actual time=0.404..0.529 rows=3572.00 loops=1)
+                          Sort Key: v.catering_company_id
+                          Sort Method: quicksort  Memory: 180kB
+                          ->  CTE Scan on visible_reviews v  (cost=0.00..71.44 rows=3572 width=8) (actual time=0.000..0.151 rows=3572.00 loops=1)
+                                Storage: Memory  Maximum Storage: 144kB
+              ->  Hash  (cost=2.40..2.40 rows=40 width=38) (actual time=0.012..0.013 rows=40.00 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                    Buffers: shared hit=2
+                    ->  Seq Scan on "CateringCompany" cc  (cost=0.00..2.40 rows=40 width=38) (actual time=0.003..0.007 rows=40.00 loops=1)
+                          Buffers: shared hit=2
+Planning Time: 0.188 ms
+Execution Time: 2.582 ms

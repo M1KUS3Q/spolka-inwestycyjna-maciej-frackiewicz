@@ -1,0 +1,64 @@
+-- phase: after
+-- file: q7_complaints_ratings.pgsql
+-- wall_ms: 10.758
+-- settings: jit=off, parallel default
+
+Sort  (cost=1494.05..1494.15 rows=39 width=126) (actual time=9.826..9.833 rows=39.00 loops=1)
+  Sort Key: (round(((100.0 * ((count(DISTINCT complaint.order_id)))::numeric) / (NULLIF((count(DISTINCT order_.id)), 0))::numeric), 2)) DESC, review_stats_.average_rating
+  Sort Method: quicksort  Memory: 28kB
+  Buffers: shared hit=194
+  ->  Hash Join  (cost=1371.12..1493.02 rows=39 width=126) (actual time=8.350..9.816 rows=39.00 loops=1)
+        Hash Cond: (window_.catering_company_id = company.id)
+        Buffers: shared hit=194
+        ->  GroupAggregate  (cost=1198.60..1318.99 rows=39 width=20) (actual time=7.399..8.834 rows=39.00 loops=1)
+              Group Key: window_.catering_company_id
+              Buffers: shared hit=107
+              ->  Sort  (cost=1198.60..1228.60 rows=12000 width=12) (actual time=7.348..7.765 rows=12053.00 loops=1)
+                    Sort Key: window_.catering_company_id, order_.id
+                    Sort Method: quicksort  Memory: 676kB
+                    Buffers: shared hit=107
+                    ->  Hash Left Join  (cost=60.91..385.56 rows=12000 width=12) (actual time=0.192..3.199 rows=12053.00 loops=1)
+                          Hash Cond: (order_.id = complaint.order_id)
+                          Buffers: shared hit=107
+                          ->  Hash Join  (cost=3.63..256.28 rows=12000 width=8) (actual time=0.025..1.934 rows=12000.00 loops=1)
+                                Hash Cond: (order_.delivery_window_id = window_.id)
+                                Buffers: shared hit=101
+                                ->  Seq Scan on "Order" order_  (cost=0.00..220.00 rows=12000 width=8) (actual time=0.004..0.437 rows=12000.00 loops=1)
+                                      Buffers: shared hit=100
+                                ->  Hash  (cost=2.17..2.17 rows=117 width=8) (actual time=0.019..0.020 rows=117.00 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 13kB
+                                      Buffers: shared hit=1
+                                      ->  Seq Scan on "DeliveryWindow" window_  (cost=0.00..2.17 rows=117 width=8) (actual time=0.003..0.010 rows=117.00 loops=1)
+                                            Buffers: shared hit=1
+                          ->  Hash  (cost=42.28..42.28 rows=1200 width=4) (actual time=0.164..0.164 rows=1200.00 loops=1)
+                                Buckets: 2048  Batches: 1  Memory Usage: 59kB
+                                Buffers: shared hit=6
+                                ->  Index Only Scan using idx_complaint_order on "Complaint" complaint  (cost=0.28..42.28 rows=1200 width=4) (actual time=0.008..0.077 rows=1200.00 loops=1)
+                                      Heap Fetches: 0
+                                      Index Searches: 1
+                                      Buffers: shared hit=6
+        ->  Hash  (cost=172.02..172.02 rows=40 width=78) (actual time=0.944..0.946 rows=40.00 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 12kB
+              Buffers: shared hit=87
+              ->  Hash Left Join  (cost=169.50..172.02 rows=40 width=78) (actual time=0.930..0.940 rows=40.00 loops=1)
+                    Hash Cond: (company.id = review_stats_.catering_company_id)
+                    Buffers: shared hit=87
+                    ->  Seq Scan on "CateringCompany" company  (cost=0.00..2.40 rows=40 width=38) (actual time=0.006..0.007 rows=40.00 loops=1)
+                          Buffers: shared hit=2
+                    ->  Hash  (cost=169.01..169.01 rows=39 width=44) (actual time=0.921..0.922 rows=39.00 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                          Buffers: shared hit=85
+                          ->  Subquery Scan on review_stats_  (cost=168.04..169.01 rows=39 width=44) (actual time=0.900..0.916 rows=39.00 loops=1)
+                                Buffers: shared hit=85
+                                ->  HashAggregate  (cost=168.04..168.62 rows=39 width=44) (actual time=0.899..0.912 rows=39.00 loops=1)
+                                      Group Key: "Review".catering_company_id
+                                      Batches: 1  Memory Usage: 32kB
+                                      Buffers: shared hit=85
+                                      ->  Seq Scan on "Review"  (cost=0.00..141.25 rows=3572 width=8) (actual time=0.004..0.508 rows=3572.00 loops=1)
+                                            Filter: ((moderation_status)::text = 'VISIBLE'::text)
+                                            Rows Removed by Filter: 928
+                                            Buffers: shared hit=85
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.357 ms
+Execution Time: 9.885 ms

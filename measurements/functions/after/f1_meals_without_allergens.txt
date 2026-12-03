@@ -1,0 +1,60 @@
+-- phase: after
+-- call: SELECT * FROM find_meals_without_allergens(ARRAY['Jaja','Soja']::VARCHAR[])
+-- wall_ms: 702.223
+-- settings: jit=off, parallel default
+
+Sort  (cost=39631.61..39881.61 rows=100000 width=161) (actual time=634.088..697.463 rows=79602.00 loops=1)
+  Sort Key: meal.name
+  Sort Method: external merge  Disk: 14256kB
+  Buffers: shared hit=3616, temp read=1782 written=1786
+  ->  GroupAggregate  (cost=2363.29..23122.79 rows=100000 width=161) (actual time=4.569..167.564 rows=79602.00 loops=1)
+        Group Key: meal.id
+        Buffers: shared hit=3616
+        ->  Incremental Sort  (cost=2363.29..21282.46 rows=118065 width=145) (actual time=4.560..128.461 rows=128183.00 loops=1)
+              Sort Key: meal.id, a.name
+              Presorted Key: meal.id
+              Full-sort Groups: 3946  Sort Method: quicksort  Average Memory: 29kB  Peak Memory: 29kB
+              Buffers: shared hit=3616
+              ->  Nested Loop Left Join  (cost=2363.13..16601.81 rows=118065 width=145) (actual time=4.508..92.947 rows=128183.00 loops=1)
+                    Buffers: shared hit=3616
+                    ->  Merge Left Join  (cost=2362.99..13757.55 rows=118065 width=133) (actual time=4.496..60.508 rows=128183.00 loops=1)
+                          Merge Cond: (meal.id = ma.meal_id)
+                          Buffers: shared hit=3592
+                          ->  Merge Anti Join  (cost=2362.57..8089.20 rows=78520 width=129) (actual time=4.479..30.892 rows=79602.00 loops=1)
+                                Merge Cond: (meal.id = ma2.meal_id)
+                                Buffers: shared hit=3178
+                                ->  Index Scan using "Meal_pkey" on "Meal" meal  (cost=0.29..5154.73 rows=100000 width=129) (actual time=0.006..11.895 rows=100000.00 loops=1)
+                                      Index Searches: 1
+                                      Buffers: shared hit=3111
+                                ->  Sort  (cost=2362.28..2415.98 rows=21480 width=4) (actual time=4.468..5.422 rows=21495.00 loops=1)
+                                      Sort Key: ma2.meal_id
+                                      Sort Method: quicksort  Memory: 769kB
+                                      Buffers: shared hit=67
+                                      ->  Nested Loop  (cost=0.42..816.71 rows=21480 width=4) (actual time=0.018..2.466 rows=21495.00 loops=1)
+                                            Buffers: shared hit=67
+                                            ->  Seq Scan on "Allergen" a2  (cost=0.00..1.18 rows=2 width=4) (actual time=0.011..0.014 rows=2.00 loops=1)
+                                                  Filter: ((name)::text = ANY ('{Jaja,Soja}'::text[]))
+                                                  Rows Removed by Filter: 12
+                                                  Buffers: shared hit=1
+                                            ->  Index Only Scan using idx_mealallergen_allergen_id on "MealAllergen" ma2  (cost=0.42..300.37 rows=10740 width=8) (actual time=0.007..0.638 rows=10747.50 loops=2)
+                                                  Index Cond: (allergen_id = a2.id)
+                                                  Heap Fetches: 0
+                                                  Index Searches: 2
+                                                  Buffers: shared hit=66
+                          ->  Index Only Scan using "MealAllergen_pkey" on "MealAllergen" ma  (cost=0.42..3915.87 rows=150363 width=8) (actual time=0.014..10.535 rows=150363.00 loops=1)
+                                Heap Fetches: 0
+                                Index Searches: 1
+                                Buffers: shared hit=414
+                    ->  Memoize  (cost=0.15..0.16 rows=1 width=16) (actual time=0.000..0.000 rows=0.81 loops=128183)
+                          Cache Key: ma.allergen_id
+                          Cache Mode: logical
+                          Hits: 128170  Misses: 13  Evictions: 0  Overflows: 0  Memory Usage: 2kB
+                          Buffers: shared hit=24
+                          ->  Index Scan using "Allergen_pkey" on "Allergen" a  (cost=0.14..0.15 rows=1 width=16) (actual time=0.001..0.001 rows=0.92 loops=13)
+                                Index Cond: (id = ma.allergen_id)
+                                Index Searches: 12
+                                Buffers: shared hit=24
+Planning:
+  Buffers: shared hit=46
+Planning Time: 0.470 ms
+Execution Time: 700.630 ms

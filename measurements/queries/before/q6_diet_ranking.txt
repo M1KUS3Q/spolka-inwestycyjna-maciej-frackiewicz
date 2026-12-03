@@ -1,0 +1,54 @@
+-- phase: before
+-- file: q6_diet_ranking.pgsql
+-- wall_ms: 37.115
+-- settings: jit=off, parallel default
+
+Sort  (cost=2728.26..2744.36 rows=6440 width=104) (actual time=36.143..36.154 rows=153.00 loops=1)
+  Sort Key: (COALESCE(sum(item.quantity), '0'::bigint)) DESC, company.name, diet.name
+  Sort Method: quicksort  Memory: 40kB
+  Buffers: shared hit=245
+  ->  GroupAggregate  (cost=1942.47..2320.83 rows=6440 width=104) (actual time=31.872..36.093 rows=153.00 loops=1)
+        Group Key: company.name, diet.id
+        Buffers: shared hit=245
+        ->  Sort  (cost=1942.47..1981.38 rows=15564 width=60) (actual time=31.844..32.839 rows=15564.00 loops=1)
+              Sort Key: company.name, diet.id, order_.id
+              Sort Method: quicksort  Memory: 1657kB
+              Buffers: shared hit=245
+              ->  Hash Left Join  (cost=399.01..858.76 rows=15564 width=60) (actual time=1.854..11.144 rows=15564.00 loops=1)
+                    Hash Cond: (item.order_id = order_.id)
+                    Buffers: shared hit=245
+                    ->  Hash Join  (cost=29.01..447.89 rows=15564 width=56) (actual time=0.141..6.957 rows=15564.00 loops=1)
+                          Hash Cond: (diet.catering_company_id = company.id)
+                          Buffers: shared hit=145
+                          ->  Hash Join  (cost=26.11..399.81 rows=15564 width=22) (actual time=0.124..5.158 rows=15564.00 loops=1)
+                                Hash Cond: (variant.diet_id = diet.id)
+                                Buffers: shared hit=143
+                                ->  Hash Join  (cost=19.49..351.25 rows=15564 width=12) (actual time=0.094..3.104 rows=15564.00 loops=1)
+                                      Hash Cond: (item.caloric_variant_id = variant.id)
+                                      Buffers: shared hit=140
+                                      ->  Seq Scan on "OrderItem" item  (cost=0.00..290.64 rows=15564 width=12) (actual time=0.002..0.745 rows=15564.00 loops=1)
+                                            Buffers: shared hit=135
+                                      ->  Hash  (cost=11.44..11.44 rows=644 width=8) (actual time=0.090..0.091 rows=644.00 loops=1)
+                                            Buckets: 1024  Batches: 1  Memory Usage: 34kB
+                                            Buffers: shared hit=5
+                                            ->  Seq Scan on "CaloricVariant" variant  (cost=0.00..11.44 rows=644 width=8) (actual time=0.002..0.039 rows=644.00 loops=1)
+                                                  Buffers: shared hit=5
+                                ->  Hash  (cost=4.61..4.61 rows=161 width=14) (actual time=0.028..0.029 rows=161.00 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                                      Buffers: shared hit=3
+                                      ->  Seq Scan on "Diet" diet  (cost=0.00..4.61 rows=161 width=14) (actual time=0.002..0.013 rows=161.00 loops=1)
+                                            Buffers: shared hit=3
+                          ->  Hash  (cost=2.40..2.40 rows=40 width=38) (actual time=0.015..0.016 rows=40.00 loops=1)
+                                Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                                Buffers: shared hit=2
+                                ->  Seq Scan on "CateringCompany" company  (cost=0.00..2.40 rows=40 width=38) (actual time=0.006..0.010 rows=40.00 loops=1)
+                                      Buffers: shared hit=2
+                    ->  Hash  (cost=220.00..220.00 rows=12000 width=8) (actual time=1.707..1.707 rows=12000.00 loops=1)
+                          Buckets: 16384  Batches: 1  Memory Usage: 597kB
+                          Buffers: shared hit=100
+                          ->  Seq Scan on "Order" order_  (cost=0.00..220.00 rows=12000 width=8) (actual time=0.002..0.708 rows=12000.00 loops=1)
+                                Buffers: shared hit=100
+Planning:
+  Buffers: shared hit=26
+Planning Time: 0.382 ms
+Execution Time: 36.210 ms

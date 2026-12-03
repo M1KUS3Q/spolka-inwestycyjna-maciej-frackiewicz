@@ -1,0 +1,16 @@
+-- phase: before
+-- file: q14_complaints_analysis.pgsql
+-- wall_ms: 3.859
+-- settings: jit=off, parallel default
+
+GroupAggregate  (cost=109.37..250.32 rows=1199 width=261) (actual time=1.537..3.132 rows=174.00 loops=1)
+  Group Key: (to_char(c.created_at, 'YYYY-MM'::text)), c.subject
+  Buffers: shared hit=33
+  ->  Sort  (cost=109.37..112.37 rows=1200 width=85) (actual time=1.499..1.559 rows=1200.00 loops=1)
+        Sort Key: (to_char(c.created_at, 'YYYY-MM'::text)), c.subject
+        Sort Method: quicksort  Memory: 140kB
+        Buffers: shared hit=33
+        ->  Seq Scan on "Complaint" c  (cost=0.00..48.00 rows=1200 width=85) (actual time=0.017..0.485 rows=1200.00 loops=1)
+              Buffers: shared hit=33
+Planning Time: 0.152 ms
+Execution Time: 3.174 ms

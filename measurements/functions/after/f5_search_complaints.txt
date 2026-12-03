@@ -1,0 +1,55 @@
+-- phase: after
+-- call: SELECT * FROM search_complaints(p_query => 'dostawa', p_resolved => FALSE, p_limit => 50)
+-- wall_ms: 3.709
+-- settings: jit=off, parallel default
+
+Limit  (cost=1030.11..1030.24 rows=50 width=300) (actual time=2.366..2.373 rows=50.00 loops=1)
+  Buffers: shared hit=542
+  ->  Sort  (cost=1030.11..1030.26 rows=61 width=300) (actual time=2.366..2.370 rows=50.00 loops=1)
+        Sort Key: ((CASE WHEN (lower((c.subject)::text) ~~ '%dostawa%'::text) THEN 2 WHEN (lower(c.description) ~~ '%dostawa%'::text) THEN 1 ELSE 0 END)::real) DESC, c.created_at DESC, c.id DESC
+        Sort Method: quicksort  Memory: 44kB
+        Buffers: shared hit=542
+        ->  Hash Join  (cost=254.47..1028.30 rows=61 width=300) (actual time=1.074..2.322 rows=59.00 loops=1)
+              Hash Cond: (dw.catering_company_id = cc.id)
+              Buffers: shared hit=542
+              ->  Nested Loop Left Join  (cost=251.57..1024.46 rows=61 width=266) (actual time=1.055..2.269 rows=59.00 loops=1)
+                    Buffers: shared hit=540
+                    ->  Nested Loop  (cost=251.28..541.55 rows=61 width=245) (actual time=1.051..2.149 rows=59.00 loops=1)
+                          Buffers: shared hit=363
+                          ->  Hash Join  (cost=251.13..531.75 rows=61 width=245) (actual time=1.045..2.090 rows=59.00 loops=1)
+                                Hash Cond: (o.id = c.order_id)
+                                Buffers: shared hit=245
+                                ->  Seq Scan on "Order" o  (cost=0.00..220.00 rows=12000 width=17) (actual time=0.002..0.429 rows=12000.00 loops=1)
+                                      Buffers: shared hit=100
+                                ->  Hash  (cost=250.37..250.37 rows=61 width=232) (actual time=1.038..1.039 rows=59.00 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 19kB
+                                      Buffers: shared hit=145
+                                      ->  Hash Join  (cost=57.76..250.37 rows=61 width=232) (actual time=0.609..1.027 rows=59.00 loops=1)
+                                            Hash Cond: (u.id = c.user_id)
+                                            Buffers: shared hit=145
+                                            ->  Seq Scan on "User" u  (cost=0.00..152.00 rows=4000 width=27) (actual time=0.002..0.159 rows=4000.00 loops=1)
+                                                  Buffers: shared hit=112
+                                            ->  Hash  (cost=57.00..57.00 rows=61 width=213) (actual time=0.593..0.594 rows=59.00 loops=1)
+                                                  Buckets: 1024  Batches: 1  Memory Usage: 18kB
+                                                  Buffers: shared hit=33
+                                                  ->  Seq Scan on "Complaint" c  (cost=0.00..57.00 rows=61 width=213) (actual time=0.010..0.582 rows=59.00 loops=1)
+                                                        Filter: ((resolved_at IS NULL) AND ((lower((subject)::text) ~~ '%dostawa%'::text) OR (lower(description) ~~ '%dostawa%'::text)))
+                                                        Rows Removed by Filter: 1141
+                                                        Buffers: shared hit=33
+                          ->  Index Scan using "DeliveryWindow_pkey" on "DeliveryWindow" dw  (cost=0.14..0.16 rows=1 width=8) (actual time=0.001..0.001 rows=1.00 loops=59)
+                                Index Cond: (id = o.delivery_window_id)
+                                Index Searches: 59
+                                Buffers: shared hit=118
+                    ->  Index Scan using "Delivery_pkey" on "Delivery" d  (cost=0.29..7.92 rows=1 width=25) (actual time=0.002..0.002 rows=1.00 loops=59)
+                          Index Cond: (id = c.delivery_id)
+                          Index Searches: 59
+                          Buffers: shared hit=177
+              ->  Hash  (cost=2.40..2.40 rows=40 width=38) (actual time=0.015..0.015 rows=40.00 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                    Buffers: shared hit=2
+                    ->  Seq Scan on "CateringCompany" cc  (cost=0.00..2.40 rows=40 width=38) (actual time=0.006..0.010 rows=40.00 loops=1)
+                          Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=37
+Planning Time: 0.938 ms
+Execution Time: 2.407 ms

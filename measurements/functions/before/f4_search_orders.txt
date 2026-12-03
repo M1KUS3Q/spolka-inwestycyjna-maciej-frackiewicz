@@ -1,0 +1,67 @@
+-- phase: before
+-- call: SELECT * FROM search_orders(p_delivery_status => 'DELIVERED', p_has_complaint => TRUE)
+-- wall_ms: 52.715
+-- settings: jit=off, parallel default
+
+Sort  (cost=4259572.50..4259580.00 rows=3000 width=220) (actual time=51.268..51.392 rows=1147.00 loops=1)
+  Sort Key: o.created_at DESC, o.id DESC
+  Sort Method: quicksort  Memory: 243kB
+  Buffers: shared hit=7984
+  ->  Nested Loop  (cost=0.56..4259399.24 rows=3000 width=220) (actual time=20.379..50.816 rows=1147.00 loops=1)
+        Join Filter: (cc.id = dw.catering_company_id)
+        Rows Removed by Join Filter: 21178
+        Buffers: shared hit=7984
+        ->  Nested Loop  (cost=0.56..4113549.54 rows=3000 width=113) (actual time=20.139..47.908 rows=1147.00 loops=1)
+              Join Filter: (dw.id = o.delivery_window_id)
+              Rows Removed by Join Filter: 64501
+              Buffers: shared hit=7949
+              ->  Nested Loop  (cost=0.56..4108326.94 rows=3000 width=97) (actual time=20.105..42.236 rows=1147.00 loops=1)
+                    Join Filter: (pc.id = da.postal_code_id)
+                    Rows Removed by Join Filter: 200840
+                    Buffers: shared hit=7948
+                    ->  Nested Loop  (cost=0.56..4092617.54 rows=3000 width=94) (actual time=20.049..25.861 rows=1147.00 loops=1)
+                          Buffers: shared hit=7946
+                          ->  Nested Loop  (cost=0.28..4091445.65 rows=3000 width=70) (actual time=20.044..24.021 rows=1147.00 loops=1)
+                                Buffers: shared hit=4505
+                                ->  Seq Scan on "Order" o  (cost=0.00..4090053.33 rows=3000 width=33) (actual time=20.030..21.912 rows=1147.00 loops=1)
+                                      Filter: ((ANY (id = (hashed SubPlan 6).col1)) AND (ANY (id = (hashed SubPlan 4).col1)))
+                                      Rows Removed by Filter: 10853
+                                      Buffers: shared hit=1064
+                                      SubPlan 6
+                                        ->  Seq Scan on "Complaint" c_1  (cost=0.00..45.00 rows=1200 width=4) (actual time=0.004..0.118 rows=1200.00 loops=1)
+                                              Buffers: shared hit=33
+                                      SubPlan 4
+                                        ->  Seq Scan on "Delivery" d  (cost=0.00..2351.31 rows=103902 width=4) (actual time=0.006..10.170 rows=103903.00 loops=1)
+                                              Filter: ((status)::text = 'DELIVERED'::text)
+                                              Rows Removed by Filter: 9722
+                                              Buffers: shared hit=931
+                                ->  Index Scan using "User_pkey" on "User" u  (cost=0.28..0.46 rows=1 width=41) (actual time=0.001..0.001 rows=1.00 loops=1147)
+                                      Index Cond: (id = o.user_id)
+                                      Index Searches: 1147
+                                      Buffers: shared hit=3441
+                          ->  Index Scan using "DeliveryAddress_pkey" on "DeliveryAddress" da  (cost=0.28..0.39 rows=1 width=32) (actual time=0.001..0.001 rows=1.00 loops=1147)
+                                Index Cond: (id = o.delivery_address_id)
+                                Index Searches: 1147
+                                Buffers: shared hit=3441
+                    ->  Materialize  (cost=0.00..7.25 rows=350 width=11) (actual time=0.000..0.005 rows=176.10 loops=1147)
+                          Storage: Memory  Maximum Storage: 30kB
+                          Buffers: shared hit=2
+                          ->  Seq Scan on "PostalCode" pc  (cost=0.00..5.50 rows=350 width=11) (actual time=0.006..0.031 rows=350.00 loops=1)
+                                Buffers: shared hit=2
+              ->  Materialize  (cost=0.00..2.75 rows=117 width=24) (actual time=0.000..0.002 rows=57.23 loops=1147)
+                    Storage: Memory  Maximum Storage: 22kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on "DeliveryWindow" dw  (cost=0.00..2.17 rows=117 width=24) (actual time=0.003..0.011 rows=117.00 loops=1)
+                          Buffers: shared hit=1
+        ->  Materialize  (cost=0.00..2.60 rows=40 width=38) (actual time=0.000..0.001 rows=19.46 loops=1147)
+              Storage: Memory  Maximum Storage: 19kB
+              Buffers: shared hit=2
+              ->  Seq Scan on "CateringCompany" cc  (cost=0.00..2.40 rows=40 width=38) (actual time=0.003..0.007 rows=40.00 loops=1)
+                    Buffers: shared hit=2
+        SubPlan 2
+          ->  Seq Scan on "Complaint" c  (cost=0.00..45.00 rows=1200 width=4) (actual time=0.004..0.104 rows=1200.00 loops=1)
+                Buffers: shared hit=33
+Planning:
+  Buffers: shared hit=18
+Planning Time: 0.776 ms
+Execution Time: 51.482 ms

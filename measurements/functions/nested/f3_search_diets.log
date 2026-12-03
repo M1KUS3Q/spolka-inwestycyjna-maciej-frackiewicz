@@ -1,0 +1,32 @@
+2026-12-03 21:04:07.519 CET [64616] LOG:  duration: 0.569 ms  plan:
+	Query Text: SELECT * FROM search_diets(1800, 2500, 80, NULL, TRUE, 2000);
+	Subquery Scan on search_diets  (cost=38.94..41.39 rows=196 width=164) (actual time=0.445..0.479 rows=195.00 loops=1)
+	  Buffers: shared hit=19
+	  ->  Sort  (cost=38.94..39.43 rows=196 width=208) (actual time=0.444..0.451 rows=195.00 loops=1)
+	        Sort Key: (abs((cv.calories - 2000))), cv.base_price_per_day, ((cc.name)::text), ((d.name)::text)
+	        Sort Method: quicksort  Memory: 66kB
+	        Buffers: shared hit=19
+	        ->  Hash Join  (cost=9.51..31.48 rows=196 width=208) (actual time=0.096..0.223 rows=195.00 loops=1)
+	              Hash Cond: (d.catering_company_id = cc.id)
+	              Buffers: shared hit=10
+	              ->  Hash Join  (cost=6.52..24.97 rows=201 width=90) (actual time=0.063..0.157 rows=195.00 loops=1)
+	                    Hash Cond: (cv.diet_id = d.id)
+	                    Buffers: shared hit=8
+	                    ->  Seq Scan on "CaloricVariant" cv  (cost=0.00..17.88 rows=212 width=18) (actual time=0.003..0.064 rows=206.00 loops=1)
+	                          Filter: ((calories <= 2500) AND (calories >= 1800) AND (calories <= 2500) AND (base_price_per_day <= '80'::numeric))
+	                          Rows Removed by Filter: 438
+	                          Buffers: shared hit=5
+	                    ->  Hash  (cost=4.61..4.61 rows=153 width=76) (actual time=0.046..0.046 rows=153.00 loops=1)
+	                          Buckets: 1024  Batches: 1  Memory Usage: 25kB
+	                          Buffers: shared hit=3
+	                          ->  Seq Scan on "Diet" d  (cost=0.00..4.61 rows=153 width=76) (actual time=0.008..0.021 rows=153.00 loops=1)
+	                                Filter: is_active
+	                                Rows Removed by Filter: 8
+	                                Buffers: shared hit=3
+	              ->  Hash  (cost=2.50..2.50 rows=39 width=38) (actual time=0.022..0.023 rows=39.00 loops=1)
+	                    Buckets: 1024  Batches: 1  Memory Usage: 11kB
+	                    Buffers: shared hit=2
+	                    ->  Seq Scan on "CateringCompany" cc  (cost=0.00..2.50 rows=39 width=38) (actual time=0.005..0.011 rows=39.00 loops=1)
+	                          Filter: ((verification_status)::text = 'VERIFIED'::text)
+	                          Rows Removed by Filter: 1
+	                          Buffers: shared hit=2

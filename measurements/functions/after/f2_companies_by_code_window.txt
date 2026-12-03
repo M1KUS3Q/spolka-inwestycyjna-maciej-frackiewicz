@@ -1,0 +1,9 @@
+-- phase: after
+-- call: SELECT * FROM find_companies('00-001'::postal_code, '09:00'::time, '12:00'::time)
+-- wall_ms: 0.995
+-- settings: jit=off, parallel default
+
+Function Scan on find_companies  (cost=0.25..10.25 rows=1000 width=172) (actual time=0.794..0.795 rows=4.00 loops=1)
+  Buffers: shared hit=44
+Planning Time: 0.013 ms
+Execution Time: 0.801 ms
