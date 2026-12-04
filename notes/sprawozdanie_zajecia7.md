@@ -42,7 +42,7 @@ Jeśli mówić o szczegółach z zakresu pracy nad projektem, postawiliśmy prze
 
 ### Modyfikacja
 
-Zamiast „jedno zamówienie = jedno rozliczenie” przyjmujemy, że klient jest rozliczany raz w miesiącu za dni faktycznie zrealizowane. Obecny model nie pozwala rozłożyć zamówienia na kilka miesięcy, wystawić jednego dokumentu za wiele zamówień ani rozliczyć pominiętych dni. Modyfikacja nie była jeszcze konsultowana z prowadzącym.
+Zamiast „jedno zamówienie = jedno rozliczenie” przyjmujemy, że klient jest rozliczany raz w miesiącu za dni faktycznie zrealizowane. Obecny model nie pozwala rozłożyć zamówienia na kilka miesięcy, wystawić jednego dokumentu za wiele zamówień ani rozliczyć pominiętych dni.
 
 W myśl modyfikacji istnieje jedno rozliczenie na klienta i miesiąc. Płatne są tylko dni z `Delivery.status = 'DELIVERED'`. Kwota to `daily_price_snapshot * quantity`. Suma rozliczenia jest niezmienna po wystawieniu. Zamówienie może obejmować wiele miesięcy. `Order.status = 'PAID'` znika, bo płatność należy do `Settlement`. `Billing` podlega archiwizacji. Rezygnacja z dni zostaje odłożona, bo po wprowadzeniu rozliczeń wystarczy nie generować linii.
 
