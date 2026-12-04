@@ -36,7 +36,7 @@ Jeśli mówić o szczegółach z zakresu pracy nad projektem, postawiliśmy prze
 ### Wnioski
 
 1. Nie należy lekceważyć zgłębiania domeny przed podejściem do implementacji.
-2. Nie należy zrzucać dbania o reguły biznesowe głównie na warstwę aplikacji i seedery.
+2. Rozdział odpowiedzialności za egzekwowanie reguł biznesowych - zwłaszcza zakres, w jakim opieramy się na warstwie aplikacji i seederach - to istotna decyzja projektowa, którą warto udokumentować oraz świadomie adresować w dalszym designie i implementacji.
 3. Indeksy należy dobierać na podstawie obciążenia i rozkładu danych.
 4. Istotnym problemem jest utrzymywanie prawd pomiędzy artefaktami.
 
