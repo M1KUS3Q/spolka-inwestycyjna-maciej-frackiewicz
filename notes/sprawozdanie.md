@@ -42,7 +42,7 @@ Jeśli mówić o szczegółach z zakresu pracy nad projektem, postawiliśmy prze
 
 ### Modyfikacja
 
-Model uzupełniłyby dwie nowe encje. `Settlement` wskazywałby klienta i opcjonalne dane nabywcy, okres, status, numer dokumentu, sumę oraz daty wystawienia i płatności. `SettlementLine` byłby pojedynczą pozycją - wskazywałby rozliczenie i `DailyPlan`, przechowywałby snapshot ceny jednostkowej oraz ilość, a kwotę wyliczałby z tych dwóch wartości.
+Model uzupełniłyby dwie nowe encje. `Settlement` wskazywałby klienta i opcjonalne dane nabywcy, okres, status, numer dokumentu, sumę oraz daty wystawienia i płatności. `SettlementLine` byłby pojedynczą pozycją - wskazywałby `Settlement` i `DailyPlan`, przechowywałby snapshot ceny jednostkowej oraz ilość, a kwotę wyliczałby z tych dwóch wartości.
 
 Zamiast „jedno zamówienie = jedno rozliczenie” przyjmujemy, że klient jest rozliczany raz w miesiącu za dni faktycznie zrealizowane. Obecny model nie pozwala rozłożyć zamówienia na kilka miesięcy, wystawić jednego dokumentu za wiele zamówień ani rozliczyć pominiętych dni.
 
