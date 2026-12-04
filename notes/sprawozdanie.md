@@ -35,17 +35,10 @@ Jeśli mówić o szczegółach z zakresu pracy nad projektem, postawiliśmy prze
 
 ### Wnioski
 
-1. **Indeksy trzeba dobierać na podstawie obciążenia i rozkładu danych, a nie samej składni SQL.**  
-   Testy pokazały, że idx_delivery_order_status przyspieszył q1 o 38,9%, a idx_complaint_order skrócił czas f4 o 44,0%, ale indeksy trigramowe dla f5 zostały pominięte przez planer przy 1 200 reklamacjach. Podobnie idx_delivery_status_order pomaga przy rzadkich statusach (FAILED, IN_TRANSIT), lecz nie ma sensu dla DELIVERED (91% dostaw). Indeksy dostępowe należy oddzielić od tych wynikających z więzów i projektować na podstawie rzeczywistych statystyk użycia.
-
-2. **Rozdzielenie planu logicznego od fizycznej dostawy było właściwą decyzją.**
-   Tabela DeliveryDailyPlan pozwala jednej przesyłce obsłużyć kilka dni diety lub kilku domowników. Ceną są rozbudowane złączenia w raportach q10, q11 i q18. Zamiast jednak upraszczać model kosztem funkcjonalności, lepiej odciążyć warstwę raportową widokami zmaterializowanymi.
-
-3. **Reguły biznesowe nie mogą być pilnowane wyłącznie przez warstwę aplikacji lub seeder.**
-   Obecny schemat dopuszcza błędne stany: brakuje pilnowania pojedynczego adresu domyślnego, tabela Order nie ma powiązania z catering_company_id, locked_at nie sprawdza reguły 24 godzin, a Review nie weryfikuje daty dostawy. Ograniczenia te powinny trafić do bazy (więzy CHECK, częściowe indeksy unikalne, wyzwalacze) i zostać sprawdzone testami negatywnymi.
-
-4. **Cykl życia artefaktów wymaga jednego źródła prawdy** 
-    ERD i DDL różnią się bez zapisu, które różnice są celowe; diagramy są zdublowane; `q13` ma inne rozszerzenie; `q18` ma stałą datę; wcześniej nie zapisywaliśmy wyników `EXPLAIN`; pierwsza wersja seedera była zbyt surowa i trudna w utrzymaniu. Rozwiązanie: DDL jako źródło prawdy, generowane diagramy, ADR i katalog `measurements/`.
+1. Nie należy lekceważyć zgłębiania domeny przed podejściem do implementacji.
+2. Nie należy zrzucać dbania o reguły biznesowe głównie na warstwę aplikacji i seedery.
+3. Indeksy należy dobierać na podstawie obciążenia i rozkładu danych.
+4. Istotnym problemem jest utrzymywanie prawd pomiędzy artefaktami.
 
 ### Modyfikacja
 
