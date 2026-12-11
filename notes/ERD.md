@@ -252,16 +252,3 @@ erDiagram
     ModerationLog |o--|| Review : "moderates"
     ModerationLog }o--|| User : "moderates"
 ```
-
-## Uwagi do modelu
-
-* `OrderItem` reprezentuje jedną pozycję zamówienia, czyli dietę jednego domownika w ramach zamówienia. Atrybuty: `recipient` (etykieta, np. „Tata"), opcjonalnie `quantity` (gdy kilka osób bierze ten sam wariant i te same dni).
-
-* `DailyPlan` to konkretny plan dnia z atrybutem `date` (dni wybrane przez danego domownika). Fizyczne doręczenie (`Delivery`) łączy się bezpośrednio z `PlanItem`, więc jedna dostawa może realizować wiele slotów z różnych dni i różnych domowników, a `PlanItem.delivery_id` wskazuje dostawę realizującą dany slot. Tabela pośrednia `DeliveryDailyPlan` znika, ponieważ wiązała cały dzień z jedną dostawą i nie pozwalała rozdzielić poszczególnych pór dnia.
-
-* Adres i okno doręczenia należą do `Delivery`, nie do `Order`. Dzięki temu różne pory dnia w ramach jednego zamówienia mogą trafić pod różne adresy (np. śniadanie i kolacja do domu, obiad do pracy). `Order` zachowuje jedynie `catering_company_id` jako kotwicę firmy dla całego zamówienia.
-
-* Reguły spójności (okno dostawy i pozycje zamówienia z firmy zamówienia, pokrycie kodu pocztowego adresu przez firmę, zgodność dostawy ze slotem) wymagają triggerów. Klucze złożone wymagałyby skopiowania `catering_company_id`, `postal_code_id` lub `order_id` do tabel podrzędnych, co wprowadziłoby zależności przechodnie i złamało 3NF.
-
-* „Dokładnie jeden posiłek na porę dnia" wymusza unikalność pary (DailyPlan, Mealtime) w `PlanItem` - niewyrażalne w diagramie ERD.
-
