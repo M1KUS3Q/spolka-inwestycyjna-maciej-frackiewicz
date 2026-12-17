@@ -1,4 +1,4 @@
-# Kwerendy
+# Propozycje kwerend
 
 1. Wielowymiarowa ocena działalności firm cateringowych
 2. Miesięczna analiza przychodów firm cateringowych
@@ -20,7 +20,7 @@
 19. Geograficzny rozkład klientów i zamówień
 20. Aktywność moderatorów i czas obsługi opinii
 
-# Funkcje
+# Propozycje funkcji
 
 1. Wyszukiwanie posiłków bez określonych alergenów
 2. Wyszukiwanie firm cateringowych obsługujących określony obszar

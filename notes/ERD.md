@@ -122,7 +122,8 @@ erDiagram
     Order {
         BIGINT id PK
         BIGINT user_id FK "NOT NULL"
-        BIGINT catering_company_id FK "NOT NULL"
+        BIGINT delivery_address_id FK "NOT NULL"
+        BIGINT delivery_window_id FK "NOT NULL"
         VARCHAR status "NOT NULL, DEFAULT 'NEW'"
         BOOLEAN exclude_weekends "NOT NULL, DEFAULT FALSE"
         TIMESTAMP created_at "NOT NULL, DEFAULT NOW()"
@@ -149,14 +150,11 @@ erDiagram
         BIGINT daily_plan_id FK "NOT NULL"
         SMALLINT mealtime_id FK "NOT NULL"
         BIGINT meal_id FK "NOT NULL"
-        BIGINT delivery_id FK "NOT NULL"
     }
 
     Delivery {
         BIGINT id PK
         BIGINT order_id FK "NOT NULL"
-        BIGINT delivery_address_id FK "NOT NULL"
-        BIGINT delivery_window_id FK "NOT NULL"
         DATE scheduled_date "NOT NULL"
         TIMESTAMP delivered_at "NULL"
         VARCHAR status "NOT NULL, DEFAULT 'PLANNED'"
@@ -216,7 +214,6 @@ erDiagram
     CateringCompany }o--o{ PostalCode : "services"
     CateringCompany ||--o{ Diet : "offers"
     CateringCompany ||--o{ DeliveryWindow : "specifies"
-    CateringCompany ||--o{ Order : "receives"
     CateringCompany ||--o{ Review : "receives"
 
     Diet ||--o{ CaloricVariant : "contains"
@@ -234,9 +231,9 @@ erDiagram
     PlanItem }o--|| Mealtime : "assigned to"
     PlanItem }o--|| Meal : "serves"
 
-    DeliveryAddress ||--o{ Delivery : "applies to"
+    DeliveryAddress ||--o{ Order : "applies to"
     DeliveryAddress }o--|| PostalCode : "has"
-    DeliveryWindow ||--o{ Delivery : "selected window"
+    DeliveryWindow ||--o{ Order : "selected window"
 
     Order ||--|{ OrderItem : "contains items"
     Order ||--|| Billing : "generates"
@@ -245,10 +242,19 @@ erDiagram
 
     BillingData |o--o{ Billing : "appears on"
 
-    Delivery ||--o{ PlanItem : "fulfills"
+    Delivery }o--|{ DailyPlan : "fulfills"
     Delivery |o--o| Complaint : "applies to"
     Delivery |o--o{ Review : "applies to"
     
     ModerationLog |o--|| Review : "moderates"
     ModerationLog }o--|| User : "moderates"
 ```
+
+## Uwagi do modelu
+
+* `OrderItem` reprezentuje jedną pozycję zamówienia, czyli dietę jednego domownika w ramach zamówienia. Atrybuty: `recipient` (etykieta, np. „Tata"), opcjonalnie `quantity` (gdy kilka osób bierze ten sam wariant i te same dni).
+
+* `DailyPlan` to konkretny plan dnia z atrybutem `date` (dni wybrane przez danego domownika). Fizyczne doręczenie (`Delivery`) może realizować wiele planów z różnych dni i różnych domowników.
+
+* „Dokładnie jeden posiłek na porę dnia" wymusza unikalność pary (DailyPlan, Mealtime) w `PlanItem` - niewyrażalne w diagramie ERD.
+

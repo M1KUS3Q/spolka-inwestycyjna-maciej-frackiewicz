@@ -153,7 +153,8 @@ erDiagram
     Order {
         BIGINT id PK
         BIGINT user_id FK "NOT NULL"
-        BIGINT catering_company_id FK "NOT NULL"
+        BIGINT delivery_address_id FK "NOT NULL"
+        BIGINT delivery_window_id FK "NOT NULL"
         VARCHAR status "NOT NULL, DEFAULT 'NEW'"
         TIMESTAMP created_at "NOT NULL, DEFAULT NOW()"
     }
@@ -178,17 +179,19 @@ erDiagram
         BIGINT daily_plan_id PK, FK "NOT NULL"
         SMALLINT mealtime_id PK, FK "NOT NULL"
         BIGINT meal_id FK "NOT NULL"
-        BIGINT delivery_id FK "NOT NULL"
     }
 
     Delivery {
         BIGINT id PK
         BIGINT order_id FK "NOT NULL"
-        BIGINT delivery_address_id FK "NOT NULL"
-        BIGINT delivery_window_id FK "NOT NULL"
         DATE scheduled_date "NOT NULL"
         TIMESTAMP delivered_at "NULL"
         VARCHAR status "NOT NULL, DEFAULT 'PLANNED'"
+    }
+
+    DeliveryDailyPlan {
+        BIGINT delivery_id PK, FK "NOT NULL"
+        BIGINT daily_plan_id PK, FK "NOT NULL"
     }
 
     Billing {
@@ -256,6 +259,9 @@ erDiagram
     Meal ||--o{ MealAllergen : "contains"
     Allergen ||--o{ MealAllergen : "present in"
 
+    Delivery ||--|{ DeliveryDailyPlan : "fulfills"
+    DailyPlan ||--o{ DeliveryDailyPlan : "fulfilled by"
+
     %% Pozostałe relacje 1:N oraz 1:1
     User ||--o{ BillingData : "has"
     User ||--o{ Order : "places"
@@ -263,7 +269,6 @@ erDiagram
 
     CateringCompany ||--o{ Diet : "offers"
     CateringCompany ||--o{ DeliveryWindow : "specifies"
-    CateringCompany ||--o{ Order : "receives"
 
     Diet ||--o{ CaloricVariant : "contains"
 
@@ -273,12 +278,11 @@ erDiagram
     DailyPlan ||--|{ PlanItem : "contains"
     PlanItem }o--|| Mealtime : "assigned to"
     PlanItem }o--|| Meal : "serves"
-    Delivery ||--o{ PlanItem : "fulfills"
 
-    DeliveryAddress ||--o{ Delivery : "applies to"
+    DeliveryAddress ||--o{ Order : "applies to"
     DeliveryAddress }o--|| PostalCode : "has"
     BillingData }o--|| PostalCode : "has"
-    DeliveryWindow ||--o{ Delivery : "selected window"
+    DeliveryWindow ||--o{ Order : "selected window"
 
     Order ||--|{ OrderItem : "contains items"
     Order ||--|| Billing : "generates"
