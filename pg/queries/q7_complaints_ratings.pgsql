@@ -17,7 +17,14 @@ order_stats AS (
         COUNT(DISTINCT complaint.order_id) AS complained_order_count
     FROM
         "Order" order_
-        JOIN "DeliveryWindow" window_ ON window_.id = order_.delivery_window_id
+        JOIN (
+            SELECT DISTINCT ON (d.order_id)
+                d.order_id,
+                dw.catering_company_id
+            FROM "Delivery" d
+            JOIN "DeliveryWindow" dw ON dw.id = d.delivery_window_id
+            ORDER BY d.order_id, d.id
+        ) window_ ON window_.order_id = order_.id
         LEFT JOIN "Complaint" complaint ON complaint.order_id = order_.id
     GROUP BY
         window_.catering_company_id

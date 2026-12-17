@@ -10,37 +10,50 @@ with CompanyReviews as (
         catering_company_id
 ),
 CompanyFinances as (
-    select 
-        "DeliveryWindow".catering_company_id,
+    select
+        dw.catering_company_id,
         Count("Order".id) as Number_of_orders,
         Sum("Billing".amount) as Sum_of_billings
     from
         "Order"
-    join "DeliveryWindow" on "DeliveryWindow".id = "Order".delivery_window_id
+    join (
+        select distinct on ("Delivery".order_id)
+            "Delivery".order_id,
+            "DeliveryWindow".catering_company_id
+        from "Delivery"
+        join "DeliveryWindow" on "DeliveryWindow".id = "Delivery".delivery_window_id
+        order by "Delivery".order_id, "Delivery".id
+    ) dw on dw.order_id = "Order".id
     left join "Billing" on "Billing".order_id = "Order".id
-    group by "DeliveryWindow".catering_company_id
+    group by dw.catering_company_id
 ),
 CompanyDeliveries as (
     select 
         "DeliveryWindow".catering_company_id,
         Count(*) filter (where "Delivery".status = 'FAILED') as Failed_orders,
         Count(*) filter (where "Delivery".status = 'DELIVERED') as Delivered_orders
-    from 
+    from
         "Delivery"
-    join "Order" on "Order".id = "Delivery".order_id
-    join "DeliveryWindow" on "Order".delivery_window_id = "DeliveryWindow".id
+    join "DeliveryWindow" on "Delivery".delivery_window_id = "DeliveryWindow".id
     group by "DeliveryWindow".catering_company_id
 ),
 CompanyComplaints as (
-    select 
-        "DeliveryWindow".catering_company_id,
+    select
+        dw.catering_company_id,
         Count("Complaint".id) as Number_of_complaints
     from 
         "Complaint"
     join "Order" on "Order".id = "Complaint".order_id
-    join "DeliveryWindow" on "DeliveryWindow".id = "Order".delivery_window_id
+    join (
+        select distinct on ("Delivery".order_id)
+            "Delivery".order_id,
+            "DeliveryWindow".catering_company_id
+        from "Delivery"
+        join "DeliveryWindow" on "DeliveryWindow".id = "Delivery".delivery_window_id
+        order by "Delivery".order_id, "Delivery".id
+    ) dw on dw.order_id = "Order".id
     group by
-        "DeliveryWindow".catering_company_id
+        dw.catering_company_id
 )
 select 
     c.name,

@@ -56,7 +56,14 @@ AS $$
     FROM "Complaint" c
     JOIN "Order" o            ON o.id = c.order_id
     JOIN "User" u             ON u.id = c.user_id
-    JOIN "DeliveryWindow" dw  ON dw.id = o.delivery_window_id
+    JOIN (
+        SELECT DISTINCT ON (d.order_id)
+               d.order_id,
+               dw.catering_company_id
+        FROM "Delivery" d
+        JOIN "DeliveryWindow" dw ON dw.id = d.delivery_window_id
+        ORDER BY d.order_id, d.id
+    ) dw                      ON dw.order_id = o.id
     JOIN "CateringCompany" cc ON cc.id = dw.catering_company_id
     LEFT JOIN "Delivery" d    ON d.id = c.delivery_id
     WHERE

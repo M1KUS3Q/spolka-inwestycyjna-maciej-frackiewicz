@@ -35,8 +35,15 @@ FROM (
         COUNT(order_.id) FILTER (WHERE order_.status = 'CANCELLED') AS cancelled_count
     FROM 
         "CateringCompany" company
-        LEFT JOIN "DeliveryWindow" window_ ON window_.catering_company_id = company.id
-        LEFT JOIN "Order" order_ ON order_.delivery_window_id = window_.id
+        LEFT JOIN (
+            SELECT DISTINCT ON (d.order_id)
+                d.order_id,
+                dw.catering_company_id
+            FROM "Delivery" d
+            JOIN "DeliveryWindow" dw ON dw.id = d.delivery_window_id
+            ORDER BY d.order_id, d.id
+        ) order_company ON order_company.catering_company_id = company.id
+        LEFT JOIN "Order" order_ ON order_.id = order_company.order_id
     GROUP BY 
         company.id, 
         company.name

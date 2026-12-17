@@ -17,7 +17,7 @@ RETURNS TABLE (
     client_email         VARCHAR,
     client_name          TEXT,
     company_name         VARCHAR,
-    delivery_window      TEXT,
+    delivery_windows     TEXT,
     delivery_addresses   TEXT,
     has_complaint        BOOLEAN
 )
@@ -31,7 +31,15 @@ AS $$
         u.email,
         u.first_name || ' ' || u.last_name,
         cc.name,
-        dw.start_time::TEXT || ' - ' || dw.end_time::TEXT,
+        (
+            SELECT string_agg(
+                       DISTINCT dw.start_time::TEXT || ' - ' || dw.end_time::TEXT,
+                       '; '
+                   )
+            FROM "Delivery" d
+            JOIN "DeliveryWindow" dw ON dw.id = d.delivery_window_id
+            WHERE d.order_id = o.id
+        ),
         (
             SELECT string_agg(
                        DISTINCT pc.code || ' ' || da.city || ', '
@@ -47,8 +55,15 @@ AS $$
         EXISTS (SELECT 1 FROM "Complaint" c WHERE c.order_id = o.id)
     FROM "Order" o
     JOIN "User" u                 ON u.id = o.user_id
-    JOIN "DeliveryWindow" dw      ON dw.id = o.delivery_window_id
-    JOIN "CateringCompany" cc     ON cc.id = dw.catering_company_id
+    JOIN (
+        SELECT DISTINCT ON (d.order_id)
+               d.order_id,
+               dw.catering_company_id
+        FROM "Delivery" d
+        JOIN "DeliveryWindow" dw ON dw.id = d.delivery_window_id
+        ORDER BY d.order_id, d.id
+    ) oc                          ON oc.order_id = o.id
+    JOIN "CateringCompany" cc     ON cc.id = oc.catering_company_id
     WHERE
         (p_user_id IS NULL OR o.user_id = p_user_id)
         AND (p_email_fragment IS NULL OR u.email ILIKE '%' || p_email_fragment || '%')

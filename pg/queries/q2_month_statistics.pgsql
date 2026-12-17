@@ -10,8 +10,15 @@ with Month_statistics as (
 
     from "Billing" 
     join "Order" on "Billing".order_id = "Order".id
-    join "DeliveryWindow" on "Order".delivery_window_id = "DeliveryWindow".id
-    join "CateringCompany" on "DeliveryWindow".catering_company_id = "CateringCompany".id
+    join (
+        select distinct on ("Delivery".order_id)
+            "Delivery".order_id,
+            "DeliveryWindow".catering_company_id
+        from "Delivery"
+        join "DeliveryWindow" on "DeliveryWindow".id = "Delivery".delivery_window_id
+        order by "Delivery".order_id, "Delivery".id
+    ) dw on dw.order_id = "Order".id
+    join "CateringCompany" on dw.catering_company_id = "CateringCompany".id
     group by
         "CateringCompany".name,
         Billing_month

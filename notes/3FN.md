@@ -153,7 +153,6 @@ erDiagram
     Order {
         BIGINT id PK
         BIGINT user_id FK "NOT NULL"
-        BIGINT delivery_window_id FK "NOT NULL"
         VARCHAR status "NOT NULL, DEFAULT 'NEW'"
         TIMESTAMP created_at "NOT NULL, DEFAULT NOW()"
     }
@@ -185,6 +184,7 @@ erDiagram
         BIGINT id PK
         BIGINT order_id FK "NOT NULL"
         BIGINT delivery_address_id FK "NOT NULL"
+        BIGINT delivery_window_id FK "NOT NULL"
         DATE scheduled_date "NOT NULL"
         TIMESTAMP delivered_at "NULL"
         VARCHAR status "NOT NULL, DEFAULT 'PLANNED'"
@@ -277,7 +277,7 @@ erDiagram
 
     DeliveryAddress }o--|| PostalCode : "has"
     BillingData }o--|| PostalCode : "has"
-    DeliveryWindow ||--o{ Order : "selected window"
+    DeliveryWindow ||--o{ Delivery : "selected window"
 
     Order ||--|{ OrderItem : "contains items"
     Order ||--|| Billing : "generates"
