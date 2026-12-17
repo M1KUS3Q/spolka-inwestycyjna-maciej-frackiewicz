@@ -18,9 +18,7 @@ RETURNS TABLE (
     client_name          TEXT,
     company_name         VARCHAR,
     delivery_window      TEXT,
-    delivery_postal_code CHAR(6),
-    delivery_city        VARCHAR,
-    delivery_street      TEXT,
+    delivery_addresses   TEXT,
     has_complaint        BOOLEAN
 )
 LANGUAGE sql STABLE
@@ -34,15 +32,21 @@ AS $$
         u.first_name || ' ' || u.last_name,
         cc.name,
         dw.start_time::TEXT || ' - ' || dw.end_time::TEXT,
-        pc.code,
-        da.city,
-        da.street || ' ' || da.building_number
-            || COALESCE('/' || da.apartment_number, ''),
+        (
+            SELECT string_agg(
+                       DISTINCT pc.code || ' ' || da.city || ', '
+                              || da.street || ' ' || da.building_number
+                              || COALESCE('/' || da.apartment_number, ''),
+                       '; '
+                   )
+            FROM "Delivery" d
+            JOIN "DeliveryAddress" da ON da.id = d.delivery_address_id
+            JOIN "PostalCode" pc      ON pc.id = da.postal_code_id
+            WHERE d.order_id = o.id
+        ),
         EXISTS (SELECT 1 FROM "Complaint" c WHERE c.order_id = o.id)
     FROM "Order" o
     JOIN "User" u                 ON u.id = o.user_id
-    JOIN "DeliveryAddress" da     ON da.id = o.delivery_address_id
-    JOIN "PostalCode" pc          ON pc.id = da.postal_code_id
     JOIN "DeliveryWindow" dw      ON dw.id = o.delivery_window_id
     JOIN "CateringCompany" cc     ON cc.id = dw.catering_company_id
     WHERE

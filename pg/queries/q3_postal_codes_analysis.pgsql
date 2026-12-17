@@ -2,11 +2,12 @@ with ActualOrders as (
     select
         "DeliveryWindow".catering_company_id,
         "DeliveryAddress".postal_code_id,
-        Count("Order".id) as orders,
+        Count(DISTINCT "Order".id) as orders,
         Count(DISTINCT "Order".user_id) clients
     from "Order"
-    join "DeliveryWindow" on "DeliveryWindow".id = delivery_window_id
-    join "DeliveryAddress" on "DeliveryAddress".id = delivery_address_id
+    join "DeliveryWindow" on "DeliveryWindow".id = "Order".delivery_window_id
+    join "Delivery" on "Delivery".order_id = "Order".id
+    join "DeliveryAddress" on "DeliveryAddress".id = "Delivery".delivery_address_id
     group by
         "DeliveryWindow".catering_company_id,
         "DeliveryAddress".postal_code_id

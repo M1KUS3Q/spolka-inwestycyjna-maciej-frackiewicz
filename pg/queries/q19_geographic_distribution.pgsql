@@ -11,9 +11,10 @@ WITH saved AS (
     GROUP BY da.postal_code_id, da.city
 ),
 orders_per_client AS (
-    SELECT da.postal_code_id, da.city, o.user_id, COUNT(*) AS orders
+    SELECT da.postal_code_id, da.city, o.user_id, COUNT(DISTINCT o.id) AS orders
     FROM "Order" o
-    JOIN "DeliveryAddress" da ON da.id = o.delivery_address_id
+    JOIN "Delivery" d ON d.order_id = o.id
+    JOIN "DeliveryAddress" da ON da.id = d.delivery_address_id
     WHERE o.status <> 'CANCELLED'
     GROUP BY da.postal_code_id, da.city, o.user_id
 ),
@@ -30,9 +31,10 @@ activity AS (
 used_addresses AS (
     SELECT da.postal_code_id,
            da.city,
-           COUNT(DISTINCT o.delivery_address_id) AS used_addresses
+           COUNT(DISTINCT d.delivery_address_id) AS used_addresses
     FROM "Order" o
-    JOIN "DeliveryAddress" da ON da.id = o.delivery_address_id
+    JOIN "Delivery" d ON d.order_id = o.id
+    JOIN "DeliveryAddress" da ON da.id = d.delivery_address_id
     WHERE o.status <> 'CANCELLED'
     GROUP BY da.postal_code_id, da.city
 )
