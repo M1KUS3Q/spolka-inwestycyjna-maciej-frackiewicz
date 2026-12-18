@@ -1,9 +1,5 @@
--- Modyfikacja: dostawa realizowana per pozycja planu (PlanItem), z własnym adresem.
--- Uruchamiane na schemacie z pg/createdb.sql po wypełnieniu danymi.
-
 BEGIN;
 
--- 1. Delivery otrzymuje własny adres dostawy (dotychczas adres był na poziomie Order).
 ALTER TABLE "Delivery" ADD COLUMN delivery_address_id INTEGER;
 
 UPDATE "Delivery" d
@@ -18,7 +14,6 @@ ALTER TABLE "Delivery"
         ON UPDATE CASCADE
         ON DELETE RESTRICT;
 
--- 2. PlanItem wskazuje na Delivery (zamiast mapowania DeliveryDailyPlan na cały DailyPlan).
 ALTER TABLE "PlanItem" ADD COLUMN delivery_id INTEGER;
 
 UPDATE "PlanItem" pi
@@ -35,7 +30,6 @@ ALTER TABLE "PlanItem"
 
 DROP TABLE "DeliveryDailyPlan";
 
--- 3. Adres nie należy już do zamówienia.
 ALTER TABLE "Order" DROP COLUMN delivery_address_id;
 
 COMMIT;
